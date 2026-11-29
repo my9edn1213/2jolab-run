@@ -7,6 +7,13 @@ export class ContentLoadError extends Error {
   }
 }
 
+/** Resolve a content asset path against the Vite base URL. */
+export function withBase(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  const base = import.meta.env.BASE_URL;
+  return `${base}${path.replace(/^\//, "")}`;
+}
+
 function assertQuestion(raw: unknown, index: number): Question {
   if (!raw || typeof raw !== "object") {
     throw new ContentLoadError(`items[${index}] must be an object`);
@@ -27,7 +34,7 @@ function assertQuestion(raw: unknown, index: number): Question {
   const question: Question = {
     id: q.id,
     order: q.order,
-    audioUrl: q.audioUrl,
+    audioUrl: withBase(q.audioUrl),
     transcript: q.transcript,
   };
   if (typeof q.promptLabel === "string") {
@@ -62,7 +69,7 @@ export function parseLearningContent(raw: unknown): LearningContent {
 }
 
 export async function loadLearningContent(
-  url = "/content/part2-sample.json",
+  url = `${import.meta.env.BASE_URL}content/part2-sample.json`,
 ): Promise<LearningContent> {
   const res = await fetch(url);
   if (!res.ok) {

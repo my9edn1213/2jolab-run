@@ -6,35 +6,35 @@
     {
       "id": "q01",
       "order": 0,
-      "audioUrl": "/audio/part2/q01.wav",
+      "audioUrl": "audio/part2/q01.wav",
       "transcript": "Where is the nearest subway station from here?",
       "promptLabel": "Q1"
     },
     {
       "id": "q02",
       "order": 1,
-      "audioUrl": "/audio/part2/q02.wav",
+      "audioUrl": "audio/part2/q02.wav",
       "transcript": "Would you mind closing the window a little?",
       "promptLabel": "Q2"
     },
     {
       "id": "q03",
       "order": 2,
-      "audioUrl": "/audio/part2/q03.wav",
+      "audioUrl": "audio/part2/q03.wav",
       "transcript": "When does the afternoon meeting start?",
       "promptLabel": "Q3"
     },
     {
       "id": "q04",
       "order": 3,
-      "audioUrl": "/audio/part2/q04.wav",
+      "audioUrl": "audio/part2/q04.wav",
       "transcript": "Who will present the sales report tomorrow?",
       "promptLabel": "Q4"
     },
     {
       "id": "q05",
       "order": 4,
-      "audioUrl": "/audio/part2/q05.wav",
+      "audioUrl": "audio/part2/q05.wav",
       "transcript": "Have you finished reviewing the contract yet?",
       "promptLabel": "Q5"
     }

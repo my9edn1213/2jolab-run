@@ -2,13 +2,13 @@
 const APP_SHELL = "app-shell-v1";
 const AUDIO_CACHE = "audio-v1";
 
-const SHELL_URLS = ["/", "/index.html", "/manifest.webmanifest", "/src/styles.css"];
+const SHELL_URLS = ["./", "./index.html", "./manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(APP_SHELL);
-      await cache.addAll(SHELL_URLS).catch(() => undefined);
+      await cache.addAll(SHELL_URLS);
       self.skipWaiting();
     })(),
   );
@@ -19,7 +19,11 @@ self.addEventListener("activate", (event) => {
 });
 
 function isAudioRequest(url) {
-  return url.pathname.startsWith("/audio/");
+  const scopePath = new URL(self.registration.scope).pathname;
+  const audioPrefix = scopePath.endsWith("/")
+    ? `${scopePath}audio/`
+    : `${scopePath}/audio/`;
+  return url.pathname.startsWith(audioPrefix);
 }
 
 self.addEventListener("fetch", (event) => {
@@ -55,7 +59,7 @@ self.addEventListener("fetch", (event) => {
     (async () => {
       try {
         const network = await fetch(req);
-        if (network.ok && (url.origin === self.location.origin)) {
+        if (network.ok && url.origin === self.location.origin) {
           const cache = await caches.open(APP_SHELL);
           await cache.put(req, network.clone());
         }
@@ -65,7 +69,10 @@ self.addEventListener("fetch", (event) => {
         const cached = await cache.match(req);
         if (cached) return cached;
         if (req.mode === "navigate") {
-          const fallback = await cache.match("/") || await cache.match("/index.html");
+          const fallback =
+            (await cache.match("./")) ||
+            (await cache.match("./index.html")) ||
+            (await cache.match(self.registration.scope));
           if (fallback) return fallback;
         }
         throw new Error("Offline and no cached response");
