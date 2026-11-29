@@ -4,6 +4,8 @@ export interface AudioPlayer {
   pause(): void;
   getCurrentUrl(): string | null;
   isPlaying(): boolean;
+  /** Fires when playback reaches the end, not when paused or reloaded. */
+  onEnded(handler: () => void): () => void;
 }
 
 export function createAudioPlayer(
@@ -11,9 +13,11 @@ export function createAudioPlayer(
 ): AudioPlayer {
   let currentUrl: string | null = null;
   let playing = false;
+  const endedHandlers = new Set<() => void>();
 
   audio.addEventListener("ended", () => {
     playing = false;
+    for (const handler of endedHandlers) handler();
   });
   audio.addEventListener("pause", () => {
     playing = false;
@@ -67,6 +71,13 @@ export function createAudioPlayer(
 
     isPlaying() {
       return playing && !audio.paused;
+    },
+
+    onEnded(handler) {
+      endedHandlers.add(handler);
+      return () => {
+        endedHandlers.delete(handler);
+      };
     },
   };
 }

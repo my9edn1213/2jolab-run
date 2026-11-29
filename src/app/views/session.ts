@@ -1,18 +1,23 @@
-import type { LearningSession, Question } from "../../domain/types";
+import type { Choice, LearningSession, Question } from "../../domain/types";
+import { escapeHtml } from "../html";
 
 export interface SessionViewModel {
   session: LearningSession | null;
   current: Question | null;
   playing: boolean;
+  listening: boolean;
   message: string;
 }
 
 export interface SessionViewHandlers {
   onPlay: () => void;
   onPause: () => void;
-  onNext: () => void;
+  onChoice: (choice: Choice) => void;
+  onSkip: () => void;
   onEnd: () => void;
 }
+
+const CHOICES: Choice[] = ["A", "B", "C"];
 
 export function renderSession(
   el: HTMLElement,
@@ -21,22 +26,42 @@ export function renderSession(
 ): void {
   const label = model.current?.promptLabel ?? model.current?.id ?? "—";
   const listened = model.session?.listenedCount ?? 0;
+  const liveClass = model.listening ? "mic-banner is-live" : "mic-banner";
+  const liveText = model.listening ? "聞いています" : model.playing ? "再生中" : "ボタンで解答";
 
   el.innerHTML = `
     <h1>学習中</h1>
-    <p>いまの問題: <strong>${label}</strong></p>
+    <p>いまの問題: <strong>${escapeHtml(label)}</strong></p>
     <div class="status-line">このセッションで聞いた問題: <span class="metric" style="font-size:1.25rem">${listened}</span></div>
-    <p class="muted">${model.message}</p>
-    <div class="session-controls" style="margin-top:1rem">
-      <button type="button" class="btn btn-primary" data-action="play" ${model.playing ? "disabled" : ""}>再生</button>
+    <div class="${liveClass}" role="status">
+      <span class="mic-dot" aria-hidden="true"></span>
+      <span>${liveText}</span>
+    </div>
+    <p class="muted" aria-live="polite">${escapeHtml(model.message)}</p>
+    <div class="choice-row" style="margin-top:0.5rem">
+      ${CHOICES.map(
+        (choice) =>
+          `<button type="button" class="btn btn-primary btn-choice" data-choice="${choice}" aria-label="${choice}">${choice}</button>`,
+      ).join("")}
+      <button type="button" class="btn btn-secondary btn-skip" data-action="skip">スキップ</button>
+    </div>
+    <div class="session-controls" style="margin-top:0.75rem">
+      <button type="button" class="btn btn-secondary" data-action="play" ${model.playing ? "disabled" : ""}>再生</button>
       <button type="button" class="btn btn-secondary" data-action="pause" ${model.playing ? "" : "disabled"}>一時停止</button>
-      <button type="button" class="btn btn-secondary" data-action="next">次へ</button>
       <button type="button" class="btn btn-danger" data-action="end">終了</button>
     </div>
+    <p class="disclosure">
+      音声での解答には Chrome の音声認識（Web Speech API）を使います。認識のため、音声が Google のサーバーに送信される場合があります。マイクを使わないときや、うまく聞き取れないときは、画面の A / B / C ボタンで解答できます。
+    </p>
   `;
 
   el.querySelector('[data-action="play"]')?.addEventListener("click", handlers.onPlay);
   el.querySelector('[data-action="pause"]')?.addEventListener("click", handlers.onPause);
-  el.querySelector('[data-action="next"]')?.addEventListener("click", handlers.onNext);
+  el.querySelector('[data-action="skip"]')?.addEventListener("click", handlers.onSkip);
   el.querySelector('[data-action="end"]')?.addEventListener("click", handlers.onEnd);
+  for (const choice of CHOICES) {
+    el.querySelector(`[data-choice="${choice}"]`)?.addEventListener("click", () => {
+      handlers.onChoice(choice);
+    });
+  }
 }

@@ -34,6 +34,7 @@ export function renderHome(
     <p class="brand">2jolab Run</p>
     <h1>走りながらリスニング</h1>
     <p>${title}</p>
+    <p class="muted">問題の音声が終わると、エー／ビー／シーで答えられます。画面のボタンでも答えられます。</p>
     <div class="status-line">
       続き位置: ${nextId ?? "—"} / 進捗 ${completed}/${total}
     </div>

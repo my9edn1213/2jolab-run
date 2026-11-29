@@ -46,7 +46,7 @@ Part 2 形式の 1 問。音声と復習用英文テキストを持つ。
 - 正答・解説フィールドは初版に持たない
 
 **Notes**:
-- 走行中は解答入力なし（聞き流し）。`transcript` は結果画面でのみ使用。
+- 走行中の進行は、制約語彙の音声解答・画面の A/B/C・明示的なスキップのいずれか。`transcript` は結果画面の英文復習（US4、未実装）用であり、解答の正誤判定には使わない。
 
 ---
 
@@ -114,6 +114,27 @@ Part 2 形式の 1 問。音声と復習用英文テキストを持つ。
 
 ---
 
+### 6. QuestionAnswer（解答）
+
+採用された 1 回の A/B/C。スキップは保存しない。同一セッションで同じ問題に複数回答えた場合は行を追加する（上書きしない）。
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | string | 解答 ID |
+| `sessionId` | string | 親セッション ID |
+| `questionId` | string | 問題 ID |
+| `choice` | `"A" \| "B" \| "C"` | 選択 |
+| `inputMethod` | `"voice" \| "button"` | 音声認識か画面ボタンか |
+| `answeredAt` | string (ISO 8601) | 採用時刻 |
+
+**Validation**:
+- `choice` は A/B/C のみ
+- `inputMethod` は `voice` または `button`
+- `id` / `sessionId` / `questionId` / `answeredAt` は非空
+- 語彙外の発話や低信頼の発話からは行を作らない
+
+---
+
 ## Relationships
 
 ```text
@@ -121,6 +142,7 @@ LearningContent 1──* Question
 LearningContent 1──1 LearnerProgress   (端末あたり・コンテンツあたり)
 LearningContent 1──* LearningSession
 LearningSession *──* Question          (heardQuestionIds 経由)
+LearningSession 1──* QuestionAnswer
 ProgressSummary ← derived from LearningSession[] + LearnerProgress + LearningContent
 ```
 
@@ -139,21 +161,22 @@ ProgressSummary ← derived from LearningSession[] + LearnerProgress + LearningC
 ```
 
 - `ready → active`: 必須音声が Cache Storage に揃っていること（FR-013）
-- `active` 中: 再生／一時停止／次へ。GPS 点を収集
-- タブ閉鎖: `cursorQuestionId` と途中セッションを IDB に書き、再開時に復元（Edge Case）
-- `active → ended`: `listenedCount` / `distanceMeters` を確定し永続化
+- `active` 中: 再生／一時停止。問題音声の終了後に音声聞き取り。有効な A/B/C（音声またはボタン）またはスキップでのみ次の問題へ進む。GPS 点の収集は US2
+- タブ閉鎖: `cursorQuestionId` と途中セッションを IDB に書き、再開時に復元（Edge Case）。非表示の間はマイクを止める
+- `active → ended`: `listenedCount` / `distanceMeters` を確定し永続化。保存済み `QuestionAnswer` を結果画面へ出す
 
 ---
 
 ## IndexedDB 論理スキーマ
 
 **Database name**: `2jolab-run`  
-**Version**: 1
+**Version**: 2（v1 の `sessions` / `progress` は維持し、`answers` を追加する）
 
 | Object Store | Key Path | Indexes | Contents |
 |--------------|----------|---------|----------|
 | `sessions` | `id` | `by-startedAt`, `by-contentId` | LearningSession |
 | `progress` | `contentId` | — | LearnerProgress |
+| `answers` | `id` | `by-sessionId`, `by-answeredAt` | QuestionAnswer |
 
 教材 JSON・音声ファイルは IDB に入れない（静的配信 + Cache Storage）。
 
@@ -163,7 +186,7 @@ ProgressSummary ← derived from LearningSession[] + LearnerProgress + LearningC
 
 | Cache Name | Contents |
 |------------|----------|
-| `audio-v1` | マニフェスト上の `audioUrl` に対応する Response |
-| `app-shell-v1` | HTML/JS/CSS/マニフェスト等のアプリシェル（インストール・再訪用） |
+| `audio-v2` | マニフェスト上の `audioUrl` に対応する Response。音声ファイルを変えていないため v2 のまま |
+| `app-shell-v3` | HTML/JS/CSS/マニフェスト等のアプリシェル。解答 UI の追加に合わせて v2 から更新 |
 
-セッション開始ゲート: 当該セッションで使う `audioUrl` がすべて `audio-v1` に存在すること。
+セッション開始ゲート: 当該セッションで使う `audioUrl` がすべて `audio-v2` に存在すること。Service Worker の activate では、上記 2 つ以外のキャッシュ名を削除する。

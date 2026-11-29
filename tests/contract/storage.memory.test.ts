@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  createMemoryAnswerRepository,
   createMemoryProgressRepository,
   createMemorySessionRepository,
 } from "../../src/storage/idb";
@@ -94,5 +95,66 @@ describe("storage contract (memory)", () => {
     ]);
     const active = await repo.getActive();
     expect(active?.id).toBe("new");
+  });
+
+  it("stores answers with choice, input method, and timestamp", async () => {
+    const repo = createMemoryAnswerRepository();
+    await repo.save({
+      id: "a2",
+      sessionId: "s1",
+      questionId: "q02",
+      choice: "C",
+      inputMethod: "button",
+      answeredAt: "2026-11-29T00:02:00.000Z",
+    });
+    await repo.save({
+      id: "a1",
+      sessionId: "s1",
+      questionId: "q01",
+      choice: "A",
+      inputMethod: "voice",
+      answeredAt: "2026-11-29T00:01:00.000Z",
+    });
+    await repo.save({
+      id: "other",
+      sessionId: "s2",
+      questionId: "q01",
+      choice: "B",
+      inputMethod: "voice",
+      answeredAt: "2026-11-29T00:03:00.000Z",
+    });
+
+    const saved = await repo.listBySession("s1");
+    expect(saved.map((answer) => answer.questionId)).toEqual(["q01", "q02"]);
+    expect(saved[0]).toMatchObject({
+      choice: "A",
+      inputMethod: "voice",
+      answeredAt: "2026-11-29T00:01:00.000Z",
+    });
+    expect(saved[1]?.inputMethod).toBe("button");
+  });
+
+  it("rejects an answer outside A/B/C or without an input method", async () => {
+    const repo = createMemoryAnswerRepository();
+    await expect(
+      repo.save({
+        id: "bad",
+        sessionId: "s1",
+        questionId: "q01",
+        choice: "D" as "A",
+        inputMethod: "voice",
+        answeredAt: "2026-11-29T00:01:00.000Z",
+      }),
+    ).rejects.toThrow(/choice/);
+    await expect(
+      repo.save({
+        id: "bad",
+        sessionId: "s1",
+        questionId: "q01",
+        choice: "A",
+        inputMethod: "keyboard" as "button",
+        answeredAt: "2026-11-29T00:01:00.000Z",
+      }),
+    ).rejects.toThrow(/inputMethod/);
   });
 });

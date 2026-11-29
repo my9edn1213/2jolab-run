@@ -83,6 +83,26 @@
 
 ---
 
+## Phase 3b: 制約語彙の A/B/C 解答（US1 拡張 / User Story 1a）
+
+**Goal**: 問題音声の終了後に Web Speech で A/B/C を受け、失敗時とマイク拒否時は大きなボタンとスキップで進める。解答は IndexedDB に残り、結果画面に出る。US2 GPS / US3 進捗可視化 / US4 英文復習は実装しない。
+
+**Independent Test**: `npm test` の写像・再試行・注入認識器テストと、quickstart V9。
+
+- [X] T044 [P] [US1] Unit tests for transcript→choice mapping, including empty string, 「こんにちは」, "see", and "be", in `tests/unit/map-choice.test.ts`
+- [X] T045 [P] [US1] Unit tests for confidence, retry, and button fallback in `tests/unit/voice-decide.test.ts` and `tests/unit/collect-voice.test.ts` using an injected recognizer
+- [X] T046 [P] [US1] Unit tests for the Web Speech adapter (alternatives, mic denial, abort, no grammar) in `tests/unit/web-speech-recognizer.test.ts`
+- [X] T047 [US1] Implement `mapTranscriptToChoice` in `src/speech/map-choice.ts` and retry decisions in `src/speech/decide.ts`
+- [X] T048 [US1] Implement injectable `collectVoiceChoice` and `createWebSpeechRecognizer` in `src/speech/collect.ts` and `src/speech/recognizer.ts`, plus a listen cue in `src/speech/cue.ts`
+- [X] T049 [US1] Bump IndexedDB to v2 with an `answers` store and `AnswerRepository` in `src/storage/idb.ts` per `contracts/storage-api.md` (`QuestionAnswer.choice`, `QuestionAnswer.inputMethod`, `QuestionAnswer.answeredAt`)
+- [X] T050 [US1] Session UI: large A/B/C, skip, listening cue, Google disclosure in `src/app/views/session.ts`. Advance only on a valid answer or skip from `src/main.ts`. Show saved answers on `src/app/views/result.ts`
+- [X] T051 [US1] Bump the app-shell cache to `app-shell-v3` in `public/sw.js` (audio cache stays `audio-v2`) and drop retired cache names on activate
+- [X] T052 [P] [US1] Document the behavior in `specs/001-run-toeic-listening/spec.md`, `plan.md`, `data-model.md`, `tasks.md`, `research.md`, `quickstart.md`, and `contracts/speech-answer-api.md`
+
+**Checkpoint**: Voice or buttons can answer a Part 2 item. Skipping is explicit. Mic denial still completes a session.
+
+---
+
 ## Phase 4: User Story 2 - 走った距離を記録する (Priority: P2)
 
 **Goal**: 位置情報許可時にセッション走行距離を自動計測し結果に問題数と併記。拒否時は未計測のまま音声学習を妨げない
@@ -165,6 +185,7 @@
 ### User Story Dependencies
 
 - **User Story 1 (P1)**: After Foundational - no dependency on other stories — **MVP**
+- **User Story 1a (voice A/B/C)**: After US1 session/result shells. Does not require US2, US3, or US4
 - **User Story 2 (P2)**: After Foundational; integrates into US1 session/result but independently testable with GPS denied
 - **User Story 3 (P3)**: After Foundational; needs persisted sessions/progress (from US1, optionally US2 distances)
 - **User Story 4 (P3)**: After Foundational; extends US1 result view with `Question.transcript`; independently testable without GPS/progress screen

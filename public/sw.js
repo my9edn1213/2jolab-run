@@ -1,5 +1,5 @@
 /* Service Worker: app shell + Cache First audio */
-const APP_SHELL = "app-shell-v2";
+const APP_SHELL = "app-shell-v3";
 const AUDIO_CACHE = "audio-v2";
 
 const SHELL_URLS = ["./", "./index.html", "./manifest.webmanifest"];
@@ -15,7 +15,16 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    (async () => {
+      const keep = new Set([APP_SHELL, AUDIO_CACHE]);
+      const keys = await caches.keys();
+      await Promise.all(
+        keys.filter((key) => !keep.has(key)).map((key) => caches.delete(key)),
+      );
+      await self.clients.claim();
+    })(),
+  );
 });
 
 function isAudioRequest(url) {

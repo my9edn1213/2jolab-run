@@ -26,6 +26,18 @@ interface LearnerProgress {
   completedQuestionIds: string[];
   updatedAt: string; // ISO 8601
 }
+
+type Choice = "A" | "B" | "C";
+type AnswerInputMethod = "voice" | "button";
+
+interface QuestionAnswer {
+  id: string;
+  sessionId: string;
+  questionId: string;
+  choice: Choice;
+  inputMethod: AnswerInputMethod;
+  answeredAt: string; // ISO 8601
+}
 ```
 
 ## SessionRepository
@@ -44,12 +56,22 @@ interface LearnerProgress {
 | `get(contentId)` | `string` | `Promise<LearnerProgress \| null>` | 未開始なら `null` |
 | `save(progress)` | `LearnerProgress` | `Promise<void>` | upsert |
 
+## AnswerRepository
+
+| Method | Input | Output | Notes |
+|--------|-------|--------|-------|
+| `save(answer)` | `QuestionAnswer` | `Promise<void>` | upsert。`choice` が A/B/C 以外、または `inputMethod` が `voice`/`button` 以外なら拒否 |
+| `listBySession(sessionId)` | `string` | `Promise<QuestionAnswer[]>` | `answeredAt` 昇順。他セッションの行は含めない |
+
+スキップは解答行にしない。
+
 ## 不変条件
 
 1. `listenedCount` は `heardQuestionIds` のユニーク数と一致させる（初版ルール）。
 2. セッション終了時、`completedQuestionIds` は既存 ∪ 当該セッションのユニーク `heardQuestionIds`。
 3. `nextQuestionId` はコンテンツ順序上、未完了の先頭。全完了なら `null`。
 4. 永続化失敗は握りつぶさず、呼び出し側が扱えるエラーとして返す。
+5. `QuestionAnswer.choice` は `"A" | "B" | "C"`、`inputMethod` は `"voice" | "button"`。識別子と `answeredAt` は非空。
 
 ## テスト観点
 
