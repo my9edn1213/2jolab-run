@@ -1,9 +1,17 @@
-import type { LearnerProgress, LearningSession } from "../domain/types";
+import type {
+  LearnerProgress,
+  LearningSession,
+  QuestionAnswer,
+} from "../domain/types";
 
 const DB_NAME = "2jolab-run";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const SESSIONS = "sessions";
 const PROGRESS = "progress";
+const ANSWERS = "answers";
+
+const CHOICES = new Set(["A", "B", "C"]);
+const INPUT_METHODS = new Set(["voice", "button"]);
 
 export interface SessionRepository {
   save(session: LearningSession): Promise<void>;
@@ -15,6 +23,11 @@ export interface SessionRepository {
 export interface ProgressRepository {
   get(contentId: string): Promise<LearnerProgress | null>;
   save(progress: LearnerProgress): Promise<void>;
+}
+
+export interface AnswerRepository {
+  save(answer: QuestionAnswer): Promise<void>;
+  listBySession(sessionId: string): Promise<QuestionAnswer[]>;
 }
 
 function assertSessionInvariants(session: LearningSession): void {
@@ -43,9 +56,33 @@ function openDb(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(PROGRESS)) {
         db.createObjectStore(PROGRESS, { keyPath: "contentId" });
       }
+      if (!db.objectStoreNames.contains(ANSWERS)) {
+        const store = db.createObjectStore(ANSWERS, { keyPath: "id" });
+        store.createIndex("by-sessionId", "sessionId", { unique: false });
+        store.createIndex("by-answeredAt", "answeredAt", { unique: false });
+      }
     };
     req.onsuccess = () => resolve(req.result);
   });
+}
+
+function assertAnswer(answer: QuestionAnswer): void {
+  if (!answer.id || !answer.sessionId || !answer.questionId) {
+    throw new Error("QuestionAnswer requires id, sessionId, and questionId");
+  }
+  if (!CHOICES.has(answer.choice)) {
+    throw new Error(`Invalid choice: ${answer.choice}`);
+  }
+  if (!INPUT_METHODS.has(answer.inputMethod)) {
+    throw new Error(`Invalid inputMethod: ${answer.inputMethod}`);
+  }
+  if (!answer.answeredAt) {
+    throw new Error("QuestionAnswer requires answeredAt");
+  }
+}
+
+function byAnsweredAt(a: QuestionAnswer, b: QuestionAnswer): number {
+  return a.answeredAt.localeCompare(b.answeredAt);
 }
 
 function reqToPromise<T>(req: IDBRequest<T>): Promise<T> {
@@ -142,6 +179,34 @@ export function createProgressRepository(
   };
 }
 
+export function createAnswerRepository(
+  factory: IDBFactory = indexedDB,
+): AnswerRepository {
+  return {
+    async save(answer) {
+      assertAnswer(answer);
+      const db = await openDb(factory);
+      try {
+        const tx = db.transaction(ANSWERS, "readwrite");
+        await reqToPromise(tx.objectStore(ANSWERS).put(answer));
+      } finally {
+        db.close();
+      }
+    },
+    async listBySession(sessionId) {
+      const db = await openDb(factory);
+      try {
+        const tx = db.transaction(ANSWERS, "readonly");
+        const index = tx.objectStore(ANSWERS).index("by-sessionId");
+        const rows = await reqToPromise(index.getAll(sessionId));
+        return (rows as QuestionAnswer[]).sort(byAnsweredAt);
+      } finally {
+        db.close();
+      }
+    },
+  };
+}
+
 /** In-memory repositories for contract tests (no IndexedDB). */
 export function createMemorySessionRepository(
   initial: LearningSession[] = [],
@@ -169,6 +234,26 @@ export function createMemorySessionRepository(
         .filter((s) => s.status === "active")
         .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
       return actives[0] ? structuredClone(actives[0]) : null;
+    },
+  };
+}
+
+export function createMemoryAnswerRepository(
+  initial: QuestionAnswer[] = [],
+): AnswerRepository {
+  const map = new Map<string, QuestionAnswer>(
+    initial.map((answer) => [answer.id, structuredClone(answer)]),
+  );
+  return {
+    async save(answer) {
+      assertAnswer(answer);
+      map.set(answer.id, structuredClone(answer));
+    },
+    async listBySession(sessionId) {
+      return [...map.values()]
+        .filter((answer) => answer.sessionId === sessionId)
+        .sort(byAnsweredAt)
+        .map((answer) => structuredClone(answer));
     },
   };
 }

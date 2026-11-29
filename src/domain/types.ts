@@ -43,3 +43,18 @@ export interface ProgressSummary {
   completionRatio: number;
   hasAnySession: boolean;
 }
+
+/** Part 2 response choice. Voice and buttons share this set. */
+export type Choice = "A" | "B" | "C";
+
+export type AnswerInputMethod = "voice" | "button";
+
+/** One accepted answer. Skips are not stored. */
+export interface QuestionAnswer {
+  id: string;
+  sessionId: string;
+  questionId: string;
+  choice: Choice;
+  inputMethod: AnswerInputMethod;
+  answeredAt: string;
+}

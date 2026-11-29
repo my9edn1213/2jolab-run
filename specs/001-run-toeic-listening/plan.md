@@ -8,15 +8,15 @@
 
 ## Summary
 
-走りながら TOEIC Listening Part 2（自作英文＋合成音声）を聞き流し学習できる **インストール可能 PWA** を作る。セッション開始前に Service Worker が音声を Cache Storage へ事前キャッシュし走行中はオフライン再生、学習履歴・続き位置は **IndexedDB**、走行距離は **Geolocation API**（Haversine 合算）。サーバー・アカウント・UI フレームワークは初版に含めず、TypeScript + Vite + Vitest の最小依存で憲法のシンプルさ／テストしやすさを満たす。
+走りながら TOEIC Listening Part 2（自作英文＋合成音声）を聞き流し学習できる **インストール可能 PWA** を作る。セッション開始前に Service Worker が音声を Cache Storage へ事前キャッシュし走行中はオフライン再生、学習履歴・続き位置は **IndexedDB**、走行距離は **Geolocation API**（Haversine 合算）。走行中の A/B/C は **Web Speech API** の認識結果を制約語彙で事後フィルタし（SpeechGrammar は使わない）、失敗時とマイク拒否時は画面ボタンに落とす。サーバー・アカウント・UI フレームワークは初版に含めず、TypeScript + Vite + Vitest の最小依存で憲法のシンプルさ／テストしやすさを満たす。
 
 ## Technical Context
 
 **Language/Version**: TypeScript 5.x（ES modules）
 
-**Primary Dependencies**: Vite（ビルド・開発サーバー）のみを実行時／ビルド必須依存とする。UI フレームワーク・Workbox・IDB ラッパー・ルーターは採用しない。ブラウザ標準: Service Worker, Cache Storage, IndexedDB, Geolocation, HTMLAudioElement, Web App Manifest
+**Primary Dependencies**: Vite（ビルド・開発サーバー）のみを実行時／ビルド必須依存とする。UI フレームワーク・Workbox・IDB ラッパー・ルーターは採用しない。ブラウザ標準: Service Worker, Cache Storage, IndexedDB, Geolocation, HTMLAudioElement, Web Speech API（`SpeechRecognition` / `webkitSpeechRecognition`）, Web Audio（聞き取り開始の短い合図）, Web App Manifest
 
-**Storage**: IndexedDB（セッション・進捗）。音声は Cache Storage。教材メタは静的 JSON
+**Storage**: IndexedDB（セッション・進捗・解答。DB version 2 で `answers`）。音声は Cache Storage（`audio-v2`）。アプリシェルは `app-shell-v3`。教材メタは静的 JSON
 
 **Testing**: Vitest（ドメイン／リポジトリ契約の単体テスト）。E2E フレームワークは初版必須にしない（quickstart 手動検証）
 
@@ -101,6 +101,12 @@ src/
 │   ├── distance.ts           # Haversine / 合算（純粋）
 │   ├── progress.ts           # 累計・続き位置（純粋）
 │   └── session.ts            # 状態遷移（純粋）
+├── speech/
+│   ├── map-choice.ts         # 発話 → A/B/C（純粋）
+│   ├── decide.ts             # 信頼度・再試行判定（純粋）
+│   ├── collect.ts            # 注入した認識器で聞き取る
+│   ├── recognizer.ts         # Web Speech 境界
+│   └── cue.ts                # 聞き取り開始のビープ
 ├── storage/
 │   └── idb.ts                # IndexedDB リポジトリ実装
 ├── audio/
@@ -147,6 +153,7 @@ tests/
 4. 履歴は IndexedDB（ラッパーライブラリなし）
 5. 距離は Geolocation + Haversine 純粋関数
 6. テストは Vitest 中心
+7. 解答音声は Web Speech の事後フィルタ。文法リストには依存しない。認識器は注入し、写像は純粋関数でテストする
 
 ## Phase 1: Design & Contracts
 
@@ -161,5 +168,6 @@ tests/
 | 距離計測契約 | [contracts/geolocation-distance-api.md](./contracts/geolocation-distance-api.md) |
 | PWA 契約 | [contracts/pwa-manifest.md](./contracts/pwa-manifest.md) |
 | 検証ガイド | [quickstart.md](./quickstart.md) |
+| 音声解答契約 | [contracts/speech-answer-api.md](./contracts/speech-answer-api.md) |
 
 **次ステップ**: `/speckit-tasks` で `tasks.md` を生成（本コマンドの範囲外）。
