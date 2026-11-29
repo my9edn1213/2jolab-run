@@ -1,0 +1,75 @@
+/* Service Worker: app shell + Cache First audio */
+const APP_SHELL = "app-shell-v1";
+const AUDIO_CACHE = "audio-v1";
+
+const SHELL_URLS = ["/", "/index.html", "/manifest.webmanifest", "/src/styles.css"];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(APP_SHELL);
+      await cache.addAll(SHELL_URLS).catch(() => undefined);
+      self.skipWaiting();
+    })(),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(self.clients.claim());
+});
+
+function isAudioRequest(url) {
+  return url.pathname.startsWith("/audio/");
+}
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+
+  const url = new URL(req.url);
+
+  if (isAudioRequest(url)) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(AUDIO_CACHE);
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        try {
+          const network = await fetch(req);
+          if (network.ok) {
+            await cache.put(req, network.clone());
+          }
+          return network;
+        } catch (err) {
+          const again = await cache.match(req);
+          if (again) return again;
+          throw err;
+        }
+      })(),
+    );
+    return;
+  }
+
+  // App shell: network with cache fallback
+  event.respondWith(
+    (async () => {
+      try {
+        const network = await fetch(req);
+        if (network.ok && (url.origin === self.location.origin)) {
+          const cache = await caches.open(APP_SHELL);
+          await cache.put(req, network.clone());
+        }
+        return network;
+      } catch {
+        const cache = await caches.open(APP_SHELL);
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        if (req.mode === "navigate") {
+          const fallback = await cache.match("/") || await cache.match("/index.html");
+          if (fallback) return fallback;
+        }
+        throw new Error("Offline and no cached response");
+      }
+    })(),
+  );
+});

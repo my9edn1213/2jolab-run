@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://2jolab-run.local/contracts/content-manifest.schema.json",
+  "title": "LearningContentManifest",
+  "description": "TOEIC Part 2 サンプル学習コンテンツの静的マニフェスト契約",
+  "type": "object",
+  "required": ["id", "title", "part", "items"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "コンテンツセット ID"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "part": {
+      "type": "string",
+      "const": "part2"
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "order", "audioUrl", "transcript"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "audioUrl": {
+            "type": "string",
+            "minLength": 1,
+            "description": "公開パス上の音声 URL（例: /audio/part2/q01.mp3）"
+          },
+          "transcript": {
+            "type": "string",
+            "minLength": 1,
+            "description": "セッション後復習用の英文テキスト"
+          },
+          "promptLabel": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
