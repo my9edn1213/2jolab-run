@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import type { LearningContent } from "../../src/domain/types";
+import { renderHome } from "../../src/app/views/home";
+import { renderProgress } from "../../src/app/views/progress";
+
+function mount(): HTMLElement {
+  return {
+    innerHTML: "",
+    querySelector: () => null,
+  } as unknown as HTMLElement;
+}
+
+const content: LearningContent = {
+  id: "c1",
+  title: `Part <script>alert("x")</script>`,
+  part: "part2",
+  items: [
+    {
+      id: "q<1>",
+      order: 0,
+      audioUrl: "audio/q.wav",
+      transcript: "Where is the station?",
+    },
+  ],
+};
+
+describe("home and progress text", () => {
+  it("escapes content, status, and errors before inserting them", () => {
+    const el = mount();
+    renderHome(
+      el,
+      {
+        content,
+        progress: null,
+        cacheReady: false,
+        cacheProgress: { ready: 0, total: 1 },
+        cacheMessage: "ready <b>now</b>",
+        preparing: false,
+        error: `failed & "quoted"`,
+      },
+      { onPrepareAudio() {}, onStart() {}, onOpenProgress() {} },
+    );
+
+    expect(el.innerHTML).toContain(
+      "Part &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;",
+    );
+    expect(el.innerHTML).toContain("q&lt;1&gt;");
+    expect(el.innerHTML).toContain("ready &lt;b&gt;now&lt;/b&gt;");
+    expect(el.innerHTML).toContain("failed &amp; &quot;quoted&quot;");
+    expect(el.innerHTML).not.toContain("<script>");
+    expect(el.innerHTML).not.toContain("<b>");
+  });
+
+  it("links the English credit to the repository", () => {
+    const el = mount();
+    renderHome(
+      el,
+      {
+        content: null,
+        progress: null,
+        cacheReady: false,
+        cacheProgress: { ready: 0, total: 0 },
+        cacheMessage: "",
+        preparing: false,
+        error: null,
+      },
+      { onPrepareAudio() {}, onStart() {}, onOpenProgress() {} },
+    );
+
+    expect(el.innerHTML).toContain("走りながらリスニング");
+    expect(el.innerHTML).toContain(
+      'href="https://github.com/my9edn1213/2jolab-run#built-with-grok"',
+    );
+    expect(el.innerHTML).toContain("About / Built with Grok Bot + Grok Build");
+  });
+
+  it("escapes the progress placeholder message", () => {
+    const el = mount();
+    renderProgress(el, { message: `next <story>` }, { onHome() {} });
+    expect(el.innerHTML).toContain("next &lt;story&gt;");
+    expect(el.innerHTML).not.toContain("<story>");
+  });
+});
