@@ -20,6 +20,10 @@ The result screen lists what was heard and how each answer was entered. Distance
 
 ![Result screen with a saved button answer](docs/screenshots/result-answers.png)
 
+After the session, the result shows the score, whether each answer was right, and the English question.
+
+![Graded result with one correct answer and one incorrect answer](docs/screenshots/graded-result.png)
+
 ## Features
 
 - Five original Part 2 items. The audio is synthesized en-US speech, not official TOEIC material.
@@ -27,7 +31,9 @@ The result screen lists what was heard and how each answer was entered. Distance
 - Play, pause, skip, and end. Controls are sized for one hand while moving.
 - Voice answers use Chrome's Web Speech API. The result is filtered after recognition to a fixed vocabulary: A/B/C, エー/ビー/シー and the usual readings, alpha/bravo/charlie, one/two/three, and 1/2/3. SpeechGrammar is not used. Words such as "see", "be", and 「こんにちは」 are not treated as answers.
 - If recognition fails a few times, or the microphone is denied, the same A / B / C buttons and skip still finish the session.
-- Each accepted answer (question, choice, voice or button, time) is stored in IndexedDB and shown on the result screen.
+- Each accepted answer (question, choice, voice or button, time) is stored in IndexedDB. The correct choice lives on the question, not in the saved answer, so older sessions still open.
+- A correct answer plays a short rising tone. A wrong answer plays a short falling tone. Both are brief enough to finish before the next question.
+- The result screen shows the score as a count and a percentage, then each response with your choice, the correct choice, and the English question. An answer with no key is listed without a score.
 - The next session resumes at the saved question.
 - Installable PWA (web app manifest and a service worker).
 
@@ -39,7 +45,8 @@ These are specified in [`specs/001-run-toeic-listening`](specs/001-run-toeic-lis
 
 - **US2 — GPS distance.** The result line says the distance was not measured.
 - **US3 — progress totals.** The progress screen is a placeholder. The home screen already shows the resume position.
-- **US4 — transcript review.** Each item has an English transcript in the manifest. The result screen does not show it yet, and there is no answer key.
+
+Answer keys and the English question text (the part of US4 a runner needs after a session) are on the result screen. Skipped questions are not graded.
 
 ## Tech stack
 
@@ -96,13 +103,15 @@ The milestone list and the remaining user stories are in [`docs/DEVLOG.md`](docs
 - 開始前に音声を端末へ保存し、走行中はオフラインで再生します。
 - 再生、一時停止、スキップ、終了。走行中に片手で押せる大きさです。
 - 音声認識の結果は、決めた語彙だけを A / B / C に対応させます。「see」「be」「こんにちは」は解答にしません。
-- 採用した解答（問題、選択、音声かボタンか、時刻）は IndexedDB に残り、結果画面に出ます。
+- 解答は IndexedDB に残ります。正解は問題側にあり、古いセッションもそのまま開けます。
+- 正解は短い上昇音、不正解は短い下降音です。画面を見なくても分かります。
+- 結果画面に得点（たとえば 1/2 と 50%）、自分の解答、正解、問題の英文が出ます。
 - 次のセッションは続きの問題から始まります。
 - ホーム画面に追加できる PWA です。
 
 音声認識を使うと、音声が Google のサーバーに送られる場合があります。画面にその旨を表示しています。
 
-距離の GPS 計測（US2）、累計進捗（US3）、聞いた問題の英文表示（US4）はこれからです。結果画面の距離は「未計測」です。
+距離の GPS 計測（US2）と累計進捗（US3）はこれからです。結果画面の距離は「未計測」です。解答の採点と問題文の表示は結果画面にあります。
 
 ### 動かし方
 

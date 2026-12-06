@@ -8,35 +8,65 @@
       "order": 0,
       "audioUrl": "audio/part2/q01.wav",
       "transcript": "Where is the nearest subway station from here?",
-      "promptLabel": "Q1"
+      "promptLabel": "Q1",
+      "correctChoice": "A",
+      "choices": {
+        "A": "It's about two blocks that way.",
+        "B": "Yes, I take the subway every day.",
+        "C": "The train leaves at noon."
+      }
     },
     {
       "id": "q02",
       "order": 1,
       "audioUrl": "audio/part2/q02.wav",
       "transcript": "Would you mind closing the window a little?",
-      "promptLabel": "Q2"
+      "promptLabel": "Q2",
+      "correctChoice": "B",
+      "choices": {
+        "A": "The weather looks nice today.",
+        "B": "No, not at all.",
+        "C": "I already mailed the invoice."
+      }
     },
     {
       "id": "q03",
       "order": 2,
       "audioUrl": "audio/part2/q03.wav",
       "transcript": "When does the afternoon meeting start?",
-      "promptLabel": "Q3"
+      "promptLabel": "Q3",
+      "correctChoice": "C",
+      "choices": {
+        "A": "In the conference room.",
+        "B": "Yes, every afternoon.",
+        "C": "At three o'clock."
+      }
     },
     {
       "id": "q04",
       "order": 3,
       "audioUrl": "audio/part2/q04.wav",
       "transcript": "Who will present the sales report tomorrow?",
-      "promptLabel": "Q4"
+      "promptLabel": "Q4",
+      "correctChoice": "A",
+      "choices": {
+        "A": "Ms. Tanaka is scheduled to.",
+        "B": "It's in the main hall.",
+        "C": "Tomorrow afternoon."
+      }
     },
     {
       "id": "q05",
       "order": 4,
       "audioUrl": "audio/part2/q05.wav",
       "transcript": "Have you finished reviewing the contract yet?",
-      "promptLabel": "Q5"
+      "promptLabel": "Q5",
+      "correctChoice": "B",
+      "choices": {
+        "A": "The contract is for two years.",
+        "B": "Yes, I sent my comments this morning.",
+        "C": "The meeting room is upstairs."
+      }
     }
   ]
 }

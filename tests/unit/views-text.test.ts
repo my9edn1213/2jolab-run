@@ -20,6 +20,8 @@ const content: LearningContent = {
       order: 0,
       audioUrl: "audio/q.wav",
       transcript: "Where is the station?",
+      choices: { A: "one", B: "two", C: "three" },
+      correctChoice: "A",
     },
   ],
 };

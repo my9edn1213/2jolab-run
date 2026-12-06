@@ -37,16 +37,20 @@ Part 2 形式の 1 問。音声と復習用英文テキストを持つ。
 | `id` | string | 問題 ID（コンテンツ内一意） |
 | `order` | number | 再生順（0 始まりまたは 1 始まり。実装で統一） |
 | `audioUrl` | string | 音声アセットの相対／絶対 URL |
-| `transcript` | string | セッション後表示用の英文テキスト |
+| `transcript` | string | セッション後表示用の英文（問題文） |
 | `promptLabel` | string \| optional | UI 用短いラベル（例: Q1） |
+| `choices` | `{ A, B, C: string }` | 音声で読む三つの応答。それぞれ非空 |
+| `correctChoice` | `"A" \| "B" \| "C"` | その問題の正解。応答のうち正当なものは一つ |
 
 **Validation**:
 - `audioUrl` 非空
 - `transcript` 非空（FR-014）
-- 正答・解説フィールドは初版に持たない
+- `choices.A/B/C` は非空文字列
+- `correctChoice` は A、B、C のいずれか。解説文は持たない
 
 **Notes**:
-- 走行中の進行は、制約語彙の音声解答・画面の A/B/C・明示的なスキップのいずれか。`transcript` は結果画面の英文復習（US4、未実装）用であり、解答の正誤判定には使わない。
+- 走行中の進行は、制約語彙の音声解答・画面の A/B/C・明示的なスキップのいずれか。正誤は `correctChoice` と採用した解答の比較で、結果画面と短い効果音に使う。保存済み解答に正誤フィールドは持たず、表示時に教材から引く。
+- `transcript` は結果画面の英文復習に出す。
 
 ---
 
@@ -186,7 +190,7 @@ ProgressSummary ← derived from LearningSession[] + LearnerProgress + LearningC
 
 | Cache Name | Contents |
 |------------|----------|
-| `audio-v2` | マニフェスト上の `audioUrl` に対応する Response。音声ファイルを変えていないため v2 のまま |
-| `app-shell-v5` | HTML/JS/CSS/マニフェスト等のアプリシェル。解答ボタンで音声が再開しないように v4 から更新 |
+| `audio-v3` | マニフェスト上の `audioUrl` に対応する Response。応答の言い回しを直したため v2 から更新 |
+| `app-shell-v6` | HTML/JS/CSS/マニフェスト等のアプリシェル。正誤の効果音と結果の採点表示に合わせて v5 から更新 |
 
-セッション開始ゲート: 当該セッションで使う `audioUrl` がすべて `audio-v2` に存在すること。Service Worker の activate では、上記 2 つ以外のキャッシュ名を削除する。
+セッション開始ゲート: 当該セッションで使う `audioUrl` がすべて `audio-v3` に存在すること。Service Worker の activate では、上記 2 つ以外のキャッシュ名を削除する。

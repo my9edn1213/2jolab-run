@@ -57,8 +57,8 @@ Tasks T028–T032. Haversine distance from `watchPosition`, stored on the sessio
 
 Tasks T033–T036. A `ProgressSummary` over stored sessions: total distance (ignoring null), total questions heard, and how far the Part 2 sample has been completed. The progress screen should show an empty state that leads into the first session. Today it only says the detail view is later.
 
-### US4 — Transcript review (P3)
+### US4 — Transcript and answer key
 
-Tasks T037–T038. After a session, show the English transcript of each question that was heard. Zero questions is an empty state with a way back into a session. No correct answer and no explanation. The transcript strings are already on each item in `public/content/part2-sample.json`.
+The result screen now shows the score, your choice, the correct choice, and the question text for each saved answer. A short tone plays as soon as you answer. Skips are not graded. Sessions saved before the key existed still open: the grade is computed from the current manifest, and a question with no key is listed as ungraded. There is still no explanation text.
 
 Manual checks V1–V8 in [`quickstart.md`](../specs/001-run-toeic-listening/quickstart.md) are still a phone pass, not an automated suite.

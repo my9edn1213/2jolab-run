@@ -184,19 +184,57 @@ p {
 }
 
 .answer-row {
-  display: grid;
-  grid-template-columns: auto auto 1fr;
-  gap: 0.75rem;
-  align-items: baseline;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
   padding: 0.75rem 1rem;
   background: var(--color-surface);
   border-radius: 10px;
+  border-left: 4px solid #2f4a40;
 }
 
-.answer-choice {
-  font-size: 1.5rem;
-  font-weight: 800;
+.answer-row.is-correct {
+  border-left-color: var(--color-accent);
+}
+
+.answer-row.is-wrong {
+  border-left-color: var(--color-danger);
+}
+
+.answer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.answer-mark {
+  font-size: 0.95rem;
+}
+
+.answer-row.is-correct .answer-mark {
   color: var(--color-accent);
+}
+
+.answer-row.is-wrong .answer-mark {
+  color: var(--color-danger);
+}
+
+.answer-compare,
+.answer-transcript,
+.answer-meta {
+  margin: 0;
+}
+
+.answer-compare,
+.answer-transcript {
+  color: var(--color-text);
+}
+
+.answer-transcript {
+  line-height: 1.45;
 }
 
 .session-controls .btn {
@@ -208,6 +246,10 @@ p {
   font-size: 2rem;
   font-weight: 700;
   color: var(--color-accent);
+}
+
+.metric-small {
+  font-size: 1.5rem;
 }
 
 .brand {

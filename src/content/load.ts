@@ -1,4 +1,6 @@
-import type { LearningContent, Question } from "../domain/types";
+import type { Choice, LearningContent, Question } from "../domain/types";
+
+const CHOICE_KEYS = ["A", "B", "C"] as const;
 
 export class ContentLoadError extends Error {
   constructor(message: string) {
@@ -12,6 +14,22 @@ export function withBase(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
   const base = import.meta.env.BASE_URL;
   return `${base}${path.replace(/^\//, "")}`;
+}
+
+function assertChoices(raw: unknown, index: number): Record<Choice, string> {
+  if (!raw || typeof raw !== "object") {
+    throw new ContentLoadError(`items[${index}].choices must be an object`);
+  }
+  const record = raw as Record<string, unknown>;
+  const choices = {} as Record<Choice, string>;
+  for (const key of CHOICE_KEYS) {
+    const value = record[key];
+    if (typeof value !== "string" || value.trim().length < 1) {
+      throw new ContentLoadError(`items[${index}].choices.${key} must be a non-empty string`);
+    }
+    choices[key] = value;
+  }
+  return choices;
 }
 
 function assertQuestion(raw: unknown, index: number): Question {
@@ -31,11 +49,16 @@ function assertQuestion(raw: unknown, index: number): Question {
   if (typeof q.transcript !== "string" || q.transcript.length < 1) {
     throw new ContentLoadError(`items[${index}].transcript must be a non-empty string`);
   }
+  if (q.correctChoice !== "A" && q.correctChoice !== "B" && q.correctChoice !== "C") {
+    throw new ContentLoadError(`items[${index}].correctChoice must be A, B, or C`);
+  }
   const question: Question = {
     id: q.id,
     order: q.order,
     audioUrl: withBase(q.audioUrl),
     transcript: q.transcript,
+    choices: assertChoices(q.choices, index),
+    correctChoice: q.correctChoice,
   };
   if (typeof q.promptLabel === "string") {
     question.promptLabel = q.promptLabel;
