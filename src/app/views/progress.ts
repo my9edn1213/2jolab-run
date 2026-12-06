@@ -1,3 +1,5 @@
+import { escapeHtml } from "../html";
+
 export interface ProgressViewModel {
   message: string;
 }
@@ -13,7 +15,7 @@ export function renderProgress(
 ): void {
   el.innerHTML = `
     <h1>進捗</h1>
-    <p class="muted">${model.message}</p>
+    <p class="muted">${escapeHtml(model.message)}</p>
     <div class="stack" style="margin-top:1rem">
       <button type="button" class="btn btn-primary" data-action="home">ホームへ</button>
     </div>
