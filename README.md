@@ -1,0 +1,119 @@
+# 2JoLab RUN
+
+[![CI](https://github.com/my9edn1213/2jolab-run/actions/workflows/pages.yml/badge.svg)](https://github.com/my9edn1213/2jolab-run/actions/workflows/pages.yml)
+
+TOEIC Listening Part 2 practice for a run. Question audio plays through the phone, including open-ear and bone-conduction headphones. After each question, answer A, B, or C by voice or with the large on-screen buttons.
+
+**Live demo:** https://my9edn1213.github.io/2jolab-run/
+
+## Screenshots
+
+Large A / B / C targets stay on screen while the question plays. Skip and end are one tap.
+
+![Session screen with A, B, and C buttons](docs/screenshots/session-answering.png)
+
+When the audio ends, a cue shows that the microphone is listening.
+
+![Listening cue while the microphone is open](docs/screenshots/listening-cue.png)
+
+The result screen lists what was heard and how each answer was entered. Distance is still unmeasured.
+
+![Result screen with a saved button answer](docs/screenshots/result-answers.png)
+
+## Features
+
+- Five original Part 2 items. The audio is synthesized en-US speech, not official TOEIC material.
+- Audio is saved on the device before the session. Playback continues offline.
+- Play, pause, skip, and end. Controls are sized for one hand while moving.
+- Voice answers use Chrome's Web Speech API. The result is filtered after recognition to a fixed vocabulary: A/B/C, エー/ビー/シー and the usual readings, alpha/bravo/charlie, one/two/three, and 1/2/3. SpeechGrammar is not used. Words such as "see", "be", and 「こんにちは」 are not treated as answers.
+- If recognition fails a few times, or the microphone is denied, the same A / B / C buttons and skip still finish the session.
+- Each accepted answer (question, choice, voice or button, time) is stored in IndexedDB and shown on the result screen.
+- The next session resumes at the saved question.
+- Installable PWA (web app manifest and a service worker).
+
+The session screen states that Web Speech may send audio to Google.
+
+## Not in this version
+
+These are specified in [`specs/001-run-toeic-listening`](specs/001-run-toeic-listening/spec.md) and not built yet:
+
+- **US2 — GPS distance.** The result line says the distance was not measured.
+- **US3 — progress totals.** The progress screen is a placeholder. The home screen already shows the resume position.
+- **US4 — transcript review.** Each item has an English transcript in the manifest. The result screen does not show it yet, and there is no answer key.
+
+## Tech stack
+
+TypeScript, Vite, and Vitest. No UI framework. Browser APIs only: Service Worker, Cache Storage, IndexedDB, HTML audio, Web Speech, and the Web Audio cue. Specifications live in `specs/001-run-toeic-listening` and were written with [GitHub Spec Kit](https://github.com/github/spec-kit).
+
+## Run, test, and build
+
+Node.js 22, the version used in CI.
+
+```bash
+npm ci
+npm run dev       # http://localhost:5173/
+npm test
+npm run build     # production base path is /2jolab-run/
+npm run preview   # http://localhost:4173/2jolab-run/
+```
+
+`npm run dev` serves the app at `/`. The production build sets Vite `base` to `/2jolab-run/` so asset, content, and service-worker URLs work on GitHub Pages. Prepare audio in the app before starting a session. After that, cached questions play with the network off. There is no account.
+
+## Continuous integration
+
+On every pull request and every push to `main`, [`.github/workflows/pages.yml`](.github/workflows/pages.yml) runs `npm test` and `npm run build`.
+
+The live site is the [`gh-pages`](https://github.com/my9edn1213/2jolab-run/tree/gh-pages) branch. GitHub's `github-pages` environment does not allow `main` to deploy, so this workflow does not publish. A production update is a fast-forward commit on `gh-pages`: the `npm run build` output, plus `.nojekyll`.
+
+## Built with Grok
+
+Grok Bot orchestrated the whole flow.
+
+The MVP was generated first on the owner's PC. Grok Bot drove Cursor CLI through the GitHub Spec Kit loop in [`specs/001-run-toeic-listening`](specs/001-run-toeic-listening/spec.md):
+
+1. **Specify** — [`spec.md`](specs/001-run-toeic-listening/spec.md)
+2. **Plan** — [`plan.md`](specs/001-run-toeic-listening/plan.md), research, data model, and contracts
+3. **Tasks** — [`tasks.md`](specs/001-run-toeic-listening/tasks.md)
+4. **Implement** — User Story 1: listen, cache the audio, resume
+
+That is commit `c7b3ae9` ("2JoLab RUN English MVP"). The same local setup then fixed the GitHub Pages subpath, replaced silent placeholders with spoken audio, and bumped the audio cache so phones would not keep the silent files.
+
+Constrained voice A/B/C answering is pull request [#1](https://github.com/my9edn1213/2jolab-run/pull/1). A Grok Build cloud agent implemented it. This polish — the README, development log, license, package metadata, content and resume tests, and the home-screen credit — was also done by a Grok Build cloud agent. Grok Bot orchestrated both.
+
+The milestone list and the remaining user stories are in [`docs/DEVLOG.md`](docs/DEVLOG.md).
+
+## 日本語
+
+### これは何か
+
+走りながら TOEIC Listening Part 2 を練習する PWA です。音声はスマートフォンの通常の出力から流れます。オープンイヤーや骨伝導イヤホン（Shokz など）を想定しています。問題の音声が終わると、短い合図のあとマイクが「エー」「ビー」「シー」などを聞き取ります。聞き取れないときや、マイクを拒否したときは、画面の大きな A / B / C ボタンとスキップで進めます。
+
+**公開デモ:** https://my9edn1213.github.io/2jolab-run/
+
+### いまできること
+
+- 自作英文 5 問。音声は英語（米国）の合成音声で、公式問題ではありません。
+- 開始前に音声を端末へ保存し、走行中はオフラインで再生します。
+- 再生、一時停止、スキップ、終了。走行中に片手で押せる大きさです。
+- 音声認識の結果は、決めた語彙だけを A / B / C に対応させます。「see」「be」「こんにちは」は解答にしません。
+- 採用した解答（問題、選択、音声かボタンか、時刻）は IndexedDB に残り、結果画面に出ます。
+- 次のセッションは続きの問題から始まります。
+- ホーム画面に追加できる PWA です。
+
+音声認識を使うと、音声が Google のサーバーに送られる場合があります。画面にその旨を表示しています。
+
+距離の GPS 計測（US2）、累計進捗（US3）、聞いた問題の英文表示（US4）はこれからです。結果画面の距離は「未計測」です。
+
+### 動かし方
+
+```bash
+npm ci
+npm run dev       # http://localhost:5173/
+npm test
+npm run build     # 本番の base は /2jolab-run/
+npm run preview   # http://localhost:4173/2jolab-run/
+```
+
+### Grok との開発
+
+Grok Bot が全体を進行しました。初版の MVP は、所有者の PC 上で Grok Bot が Cursor CLI を動かし、GitHub Spec Kit（spec → plan → tasks → implement）で生成しました。音声での A / B / C 解答（[PR #1](https://github.com/my9edn1213/2jolab-run/pull/1)）と、この README を含む整備は Grok Build のクラウドエージェントが行いました。経緯は [`docs/DEVLOG.md`](docs/DEVLOG.md) に書いてあります。

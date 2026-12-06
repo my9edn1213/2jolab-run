@@ -167,7 +167,7 @@
 - [ ] T040 [P] Tune session UI tap targets / offline messaging in `src/app/views/session.ts` and `src/app/views/home.ts` for FR-003 / FR-013
 - [ ] T041 Run full Vitest suite (`npm test`) and fix failures across `tests/unit/` and `tests/contract/`
 - [ ] T042 Execute manual scenarios V1–V8 in `specs/001-run-toeic-listening/quickstart.md` on localhost/HTTPS mobile browser and record gaps as follow-ups only if blocking
-- [ ] T043 [P] Ensure `README.md` (repo root) documents `npm install` / `npm run dev` / `npm test` and PWA/offline constraints aligned with quickstart.md
+- [X] T043 [P] Ensure `README.md` (repo root) documents `npm install` / `npm run dev` / `npm test` and PWA/offline constraints aligned with quickstart.md
 
 ---
 
