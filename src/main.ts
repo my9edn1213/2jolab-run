@@ -6,8 +6,10 @@ import { renderResult, type ResultAnswerRow } from "./app/views/result";
 import { renderSession } from "./app/views/session";
 import { shouldAutoplayAfter } from "./audio/advance";
 import { createAudioCache } from "./audio/cache";
+import { createGradeCue } from "./audio/grade-cue";
 import { createAudioPlayer } from "./audio/player";
 import { loadLearningContent } from "./content/load";
+import { gradeAnswer } from "./domain/grade";
 import { mergeHeardIntoProgress, resolveStartQuestionId } from "./domain/progress";
 import {
   activateSession,
@@ -77,6 +79,7 @@ async function boot(): Promise<void> {
   const answersRepo = createAnswerRepository();
   const audioCache = createAudioCache();
   const player = createAudioPlayer();
+  const gradeCue = createGradeCue();
   const recognizer = createWebSpeechRecognizer();
   const cue = createListenCue();
 
@@ -166,14 +169,19 @@ async function boot(): Promise<void> {
   };
 
   function answerRows(saved: QuestionAnswer[]): ResultAnswerRow[] {
-    return saved.map((answer) => ({
-      label:
-        (content && questionById(content, answer.questionId)?.promptLabel) ||
-        answer.questionId,
-      choice: answer.choice,
-      inputMethod: answer.inputMethod,
-      answeredAt: answer.answeredAt,
-    }));
+    return saved.map((answer) => {
+      const question = content ? questionById(content, answer.questionId) : null;
+      const correctChoice = question?.correctChoice ?? null;
+      return {
+        label: question?.promptLabel || answer.questionId,
+        choice: answer.choice,
+        correctChoice,
+        correct: gradeAnswer(answer.choice, correctChoice),
+        transcript: question?.transcript ?? null,
+        inputMethod: answer.inputMethod,
+        answeredAt: answer.answeredAt,
+      };
+    });
   }
 
   function interruptListening(): void {
@@ -314,6 +322,14 @@ async function boot(): Promise<void> {
       sessionMessage = err instanceof Error ? err.message : "解答の保存に失敗しました";
       refreshSession();
       return;
+    }
+    const correct = gradeAnswer(choice, currentQuestion.correctChoice);
+    if (correct != null) {
+      try {
+        await gradeCue.play(correct);
+      } catch {
+        // The tone is a hint. A failed cue still keeps the saved answer.
+      }
     }
     await advanceToNext(shouldAutoplayAfter(method));
   }

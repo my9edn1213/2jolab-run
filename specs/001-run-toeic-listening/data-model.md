@@ -191,6 +191,6 @@ ProgressSummary ← derived from LearningSession[] + LearnerProgress + LearningC
 | Cache Name | Contents |
 |------------|----------|
 | `audio-v3` | マニフェスト上の `audioUrl` に対応する Response。応答の言い回しを直したため v2 から更新 |
-| `app-shell-v5` | HTML/JS/CSS/マニフェスト等のアプリシェル。解答ボタンで音声が再開しないように v4 から更新 |
+| `app-shell-v6` | HTML/JS/CSS/マニフェスト等のアプリシェル。正誤の効果音と結果の採点表示に合わせて v5 から更新 |
 
 セッション開始ゲート: 当該セッションで使う `audioUrl` がすべて `audio-v3` に存在すること。Service Worker の activate では、上記 2 つ以外のキャッシュ名を削除する。
