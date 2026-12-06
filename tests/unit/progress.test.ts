@@ -3,8 +3,9 @@ import {
   completionRatioInputs,
   computeNextQuestionId,
   mergeHeardIntoProgress,
+  resolveStartQuestionId,
 } from "../../src/domain/progress";
-import type { LearnerProgress, Question } from "../../src/domain/types";
+import type { LearnerProgress, LearningContent, Question } from "../../src/domain/types";
 
 const questions: Question[] = [
   { id: "q01", order: 0, audioUrl: "/a/1.wav", transcript: "A" },
@@ -45,5 +46,27 @@ describe("progress update rules", () => {
       completionRatio: 0.4,
     });
     expect(completionRatioInputs(0, 0).completionRatio).toBe(0);
+  });
+
+  it("resumes at the saved cursor and restarts when that cursor is gone", () => {
+    const content: LearningContent = {
+      id: "c1",
+      title: "Part 2",
+      part: "part2",
+      items: [...questions].reverse(),
+    };
+    const progress: LearnerProgress = {
+      contentId: "c1",
+      nextQuestionId: "q03",
+      completedQuestionIds: ["q01", "q02"],
+      updatedAt: "2026-11-29T00:00:00.000Z",
+    };
+
+    expect(resolveStartQuestionId(content, null)).toBe("q01");
+    expect(resolveStartQuestionId(content, progress)).toBe("q03");
+    expect(resolveStartQuestionId(content, { ...progress, nextQuestionId: null })).toBe("q01");
+    expect(resolveStartQuestionId(content, { ...progress, nextQuestionId: "missing" })).toBe(
+      "q01",
+    );
   });
 });
