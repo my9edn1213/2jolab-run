@@ -1,5 +1,5 @@
 /* Service Worker: app shell + Cache First audio */
-const APP_SHELL = "app-shell-v6";
+const APP_SHELL = "app-shell-v7";
 const AUDIO_CACHE = "audio-v3";
 
 const SHELL_URLS = ["./", "./index.html", "./manifest.webmanifest"];
