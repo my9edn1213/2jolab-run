@@ -4,6 +4,7 @@ import { renderHome } from "./app/views/home";
 import { renderProgress } from "./app/views/progress";
 import { renderResult, type ResultAnswerRow } from "./app/views/result";
 import { renderSession } from "./app/views/session";
+import { shouldAutoplayAfter } from "./audio/advance";
 import { createAudioCache } from "./audio/cache";
 import { createAudioPlayer } from "./audio/player";
 import { loadLearningContent } from "./content/load";
@@ -314,7 +315,7 @@ async function boot(): Promise<void> {
       refreshSession();
       return;
     }
-    await advanceToNext(true);
+    await advanceToNext(shouldAutoplayAfter(method));
   }
 
   async function withTransition(task: () => Promise<void>): Promise<void> {
@@ -334,12 +335,15 @@ async function boot(): Promise<void> {
     interruptListening();
     try {
       await player.play();
+      if (transitioning) return;
       await markHeardCurrent();
+      if (transitioning) return;
       sessionMessage = "再生中";
     } catch (err) {
+      if (transitioning) return;
       sessionMessage = err instanceof Error ? err.message : "再生に失敗しました";
     }
-    refreshSession();
+    if (!transitioning) refreshSession();
   }
 
   function onPause(): void {
@@ -355,7 +359,7 @@ async function boot(): Promise<void> {
   }
 
   function onSkip(): void {
-    void withTransition(() => advanceToNext(true));
+    void withTransition(() => advanceToNext(shouldAutoplayAfter("skip")));
   }
 
   async function beginListening(questionId: string, epoch: number): Promise<void> {
