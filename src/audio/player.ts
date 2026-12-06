@@ -8,61 +8,112 @@ export interface AudioPlayer {
   onEnded(handler: () => void): () => void;
 }
 
-export function createAudioPlayer(
-  audio: HTMLAudioElement = new Audio(),
-): AudioPlayer {
+/** HTMLMediaElement.HAVE_FUTURE_DATA. Inlined so tests can run without DOM. */
+const HAVE_FUTURE_DATA = 3;
+
+function absoluteUrl(url: string): string {
+  if (typeof location !== "undefined" && location.href) {
+    try {
+      return new URL(url, location.href).href;
+    } catch {
+      return url;
+    }
+  }
+  return url;
+}
+
+function isLoadedSource(audio: HTMLAudioElement, url: string): boolean {
+  const current = audio.currentSrc;
+  if (!current) return false;
+  return current === absoluteUrl(url) || current === url;
+}
+
+export function createAudioPlayer(audio: HTMLAudioElement = new Audio()): AudioPlayer {
   let currentUrl: string | null = null;
   let playing = false;
+  let acceptPlay = false;
+  let loadGeneration = 0;
   const endedHandlers = new Set<() => void>();
+
+  const stopUnsolicited = () => {
+    if (acceptPlay) return;
+    playing = false;
+    audio.pause();
+  };
 
   audio.addEventListener("ended", () => {
     playing = false;
+    acceptPlay = false;
     for (const handler of endedHandlers) handler();
   });
   audio.addEventListener("pause", () => {
     playing = false;
   });
+  // A tap that releases the microphone can make Chrome on Android resume the
+  // clip that just finished. Only a play() call from this player may start it.
   audio.addEventListener("play", () => {
+    if (!acceptPlay) {
+      stopUnsolicited();
+      queueMicrotask(stopUnsolicited);
+      return;
+    }
     playing = true;
   });
 
   return {
     async load(url) {
+      const generation = ++loadGeneration;
       currentUrl = url;
+      acceptPlay = false;
       playing = false;
       audio.pause();
-      audio.src = url;
-      audio.load();
+
       await new Promise<void>((resolve, reject) => {
-        const onReady = () => {
+        let settled = false;
+        const finish = (fn: () => void) => {
+          if (settled || generation !== loadGeneration) return;
+          settled = true;
           cleanup();
-          resolve();
+          fn();
+        };
+        const onReady = () => {
+          if (!isLoadedSource(audio, url)) return;
+          if (audio.readyState < HAVE_FUTURE_DATA) return;
+          finish(resolve);
         };
         const onError = () => {
-          cleanup();
-          reject(new Error(`Failed to load audio: ${url}`));
+          finish(() => reject(new Error(`Failed to load audio: ${url}`)));
         };
         const cleanup = () => {
           audio.removeEventListener("canplaythrough", onReady);
+          audio.removeEventListener("loadeddata", onReady);
           audio.removeEventListener("error", onError);
         };
-        if (audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
-          resolve();
-          return;
-        }
-        audio.addEventListener("canplaythrough", onReady, { once: true });
-        audio.addEventListener("error", onError, { once: true });
+        audio.addEventListener("canplaythrough", onReady);
+        audio.addEventListener("loadeddata", onReady);
+        audio.addEventListener("error", onError);
+        audio.src = url;
+        audio.load();
+        onReady();
       });
     },
 
     async play() {
-      await audio.play();
-      playing = true;
+      acceptPlay = true;
+      try {
+        await audio.play();
+        playing = true;
+      } catch (err) {
+        acceptPlay = false;
+        playing = false;
+        throw err;
+      }
     },
 
     pause() {
-      audio.pause();
+      acceptPlay = false;
       playing = false;
+      audio.pause();
     },
 
     getCurrentUrl() {
