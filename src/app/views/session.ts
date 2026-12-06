@@ -1,12 +1,20 @@
 import type { Choice, LearningSession, Question } from "../../domain/types";
 import { escapeHtml } from "../html";
 
+export interface FitReadout {
+  connected: boolean;
+  score: number | null;
+  bpm: number | null;
+  targetText: string;
+}
+
 export interface SessionViewModel {
   session: LearningSession | null;
   current: Question | null;
   playing: boolean;
   listening: boolean;
   message: string;
+  fit?: FitReadout;
 }
 
 export interface SessionViewHandlers {
@@ -31,6 +39,7 @@ export function renderSession(
 
   el.innerHTML = `
     <h1>学習中</h1>
+    ${fitBlock(model.fit)}
     <p>いまの問題: <strong>${escapeHtml(label)}</strong></p>
     <div class="status-line">このセッションで聞いた問題: <span class="metric" style="font-size:1.25rem">${listened}</span></div>
     <div class="${liveClass}" role="status">
@@ -64,4 +73,27 @@ export function renderSession(
       handlers.onChoice(choice);
     });
   }
+}
+
+export function paintFit(root: HTMLElement, fit: FitReadout): boolean {
+  const score = root.querySelector("[data-fit-score]");
+  const bpm = root.querySelector("[data-fit-bpm]");
+  const target = root.querySelector("[data-fit-target]");
+  if (!score || !bpm || !target) return false;
+  score.textContent = fit.score == null ? "—" : String(fit.score);
+  bpm.textContent = fit.bpm == null ? "— bpm" : `${Math.round(fit.bpm)} bpm`;
+  target.textContent = fit.targetText;
+  return true;
+}
+
+function fitBlock(fit: FitReadout | undefined): string {
+  if (!fit) return "";
+  const score = fit.score == null ? "—" : String(fit.score);
+  const bpm = fit.bpm == null ? "— bpm" : `${Math.round(fit.bpm)} bpm`;
+  return `
+    <div class="fit-readout" role="status">
+      <div class="fit-score" data-fit-score>${score}</div>
+      <div class="fit-bpm" data-fit-bpm>${escapeHtml(bpm)}</div>
+      <p class="muted fit-target" data-fit-target>${escapeHtml(fit.targetText)}</p>
+    </div>`;
 }

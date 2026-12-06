@@ -3,13 +3,27 @@ import { createAppUI } from "./app/ui";
 import { renderHome } from "./app/views/home";
 import { renderProgress } from "./app/views/progress";
 import { renderResult, type ResultAnswerRow } from "./app/views/result";
-import { renderSession } from "./app/views/session";
+import { paintFit, renderSession, type FitReadout } from "./app/views/session";
+import type { HeartResultSummary } from "./app/views/result";
 import { shouldAutoplayAfter } from "./audio/advance";
 import { createAudioCache } from "./audio/cache";
 import { createGradeCue } from "./audio/grade-cue";
 import { createAudioPlayer } from "./audio/player";
 import { loadLearningContent } from "./content/load";
 import { gradeAnswer } from "./domain/grade";
+import {
+  BLUETOOTH_UNAVAILABLE_MESSAGE,
+  connectHeartRate,
+  heartRateSupported,
+  type HeartRateLink,
+  type HeartLinkStatus,
+} from "./heart/bluetooth";
+import { fitCuePhrase, speakJapanese } from "./heart/cue";
+import { chooseFitTarget, type FitObservation } from "./heart/personalize";
+import { fitScore, resolveHrMax } from "./heart/score";
+import { loadHeartSettings, saveHeartSettings, type HeartSettings } from "./heart/settings";
+import { smoothHeartRate, type TimedBpm } from "./heart/smooth";
+import { ZONE_LABEL, accuracyByBand, timeInZones, type HrZone } from "./heart/zones";
 import { mergeHeardIntoProgress, resolveStartQuestionId } from "./domain/progress";
 import {
   activateSession,
@@ -89,6 +103,7 @@ async function boot(): Promise<void> {
   let currentQuestion: Question | null = null;
   let lastEndedSession: LearningSession | null = null;
   let lastAnswers: ResultAnswerRow[] = [];
+  let lastRawAnswers: QuestionAnswer[] = [];
   let preparing = false;
   let cacheReady = false;
   let cacheProgress = { ready: 0, total: 0 };
@@ -101,6 +116,19 @@ async function boot(): Promise<void> {
   let transitioning = false;
   let sessionEpoch = 0;
   let listenAbort: AbortController | null = null;
+  let questionShownAt = Date.now();
+  let heartSettings: HeartSettings = loadHeartSettings();
+  let heartLink: HeartRateLink | null = null;
+  let heartStatus: HeartLinkStatus = heartRateSupported() ? "idle" : "unsupported";
+  let heartDetail = heartRateSupported()
+    ? "未接続。心拍なしでも学習できます。"
+    : BLUETOOTH_UNAVAILABLE_MESSAGE;
+  let heartSamples: TimedBpm[] = [];
+  let sessionTrace: { offsetMs: number; bpm: number }[] = [];
+  let sessionStartedMs = 0;
+  let smoothedBpm: number | null = null;
+  let liveScore: number | null = null;
+  let fitObservations: FitObservation[] = [];
 
   const audioUrls = () => (content ? content.items.map((q) => q.audioUrl) : []);
 
@@ -115,10 +143,30 @@ async function boot(): Promise<void> {
         cacheMessage,
         preparing,
         error: homeError,
+        heart: heartHomeState(),
       },
       {
         onPrepareAudio: () => void prepareAudio(),
         onStart: () => void startSession(),
+        onConnectHeartRate: () => void connectSensor(),
+        onDisconnectHeartRate: () => disconnectSensor(),
+        onHeartAge: (age) => {
+          heartSettings = { ...heartSettings, age };
+          saveHeartSettings(heartSettings);
+          refreshHome();
+        },
+        onHeartMax: (hrMax) => {
+          heartSettings = {
+            ...heartSettings,
+            hrMaxOverride: hrMax != null && Number.isFinite(hrMax) ? hrMax : null,
+          };
+          saveHeartSettings(heartSettings);
+          refreshHome();
+        },
+        onHeartCues: (enabled) => {
+          heartSettings = { ...heartSettings, cuesEnabled: enabled };
+          saveHeartSettings(heartSettings);
+        },
         onOpenProgress: () => {
           renderProgress(
             ui.mounts.progress,
@@ -143,6 +191,7 @@ async function boot(): Promise<void> {
         playing: player.isPlaying(),
         listening,
         message: sessionMessage,
+        fit: currentFit(),
       },
       {
         onPlay: () => void onPlay(),
@@ -157,7 +206,11 @@ async function boot(): Promise<void> {
   const refreshResult = () => {
     renderResult(
       ui.mounts.result,
-      { session: lastEndedSession, answers: lastAnswers },
+      {
+        session: lastEndedSession,
+        answers: lastAnswers,
+        heart: heartResult(lastEndedSession, lastRawAnswers),
+      },
       {
         onHome: () => {
           refreshHome();
@@ -182,6 +235,150 @@ async function boot(): Promise<void> {
         answeredAt: answer.answeredAt,
       };
     });
+  }
+
+  function currentHrMax(): number {
+    return resolveHrMax(heartSettings.age, heartSettings.hrMaxOverride);
+  }
+
+  function currentTarget() {
+    return chooseFitTarget(currentHrMax(), fitObservations);
+  }
+
+  function currentFit(): FitReadout {
+    const target = currentTarget();
+    const label = target.source === "personal" ? "あなた" : "標準";
+    return {
+      connected: heartStatus === "connected",
+      score: liveScore,
+      bpm: smoothedBpm,
+      targetText:
+        heartStatus === "connected"
+          ? `目標 ${Math.round(target.targetBpm)}（${label}）`
+          : heartStatus === "disconnected"
+            ? "切断されました。再接続できます"
+            : "心拍未接続",
+    };
+  }
+
+  function heartHomeState() {
+    const target = currentTarget();
+    const label = target.source === "personal" ? "あなたのデータ" : "標準（最大心拍の60%）";
+    return {
+      supported: heartStatus !== "unsupported",
+      connected: heartStatus === "connected",
+      status: heartDetail,
+      age: heartSettings.age,
+      hrMaxOverride: heartSettings.hrMaxOverride,
+      cuesEnabled: heartSettings.cuesEnabled,
+      targetText: `いまの目標: ${Math.round(target.targetBpm)} bpm（${label}）`,
+    };
+  }
+
+  function noteHeartSample(bpm: number, atMs: number): void {
+    heartSamples.push({ atMs, bpm });
+    const cutoff = atMs - 15_000;
+    if (heartSamples.length > 40) {
+      heartSamples = heartSamples.filter((sample) => sample.atMs >= cutoff);
+    }
+    smoothedBpm = smoothHeartRate(heartSamples, atMs);
+    const target = currentTarget();
+    liveScore = smoothedBpm == null ? null : fitScore(smoothedBpm, target.targetBpm, currentHrMax());
+    if (session?.status === "active") {
+      const offsetMs = Math.max(0, atMs - sessionStartedMs);
+      const last = sessionTrace[sessionTrace.length - 1];
+      if (!last || offsetMs - last.offsetMs >= 1000) {
+        sessionTrace.push({ offsetMs, bpm: smoothedBpm ?? bpm });
+      }
+    }
+    if (ui.getCurrent() === "session" && paintFit(ui.mounts.session, currentFit())) return;
+    if (ui.getCurrent() === "session") refreshSession();
+  }
+
+  function applyHeartStatus(status: HeartLinkStatus, detail?: string): void {
+    heartStatus = status;
+    if (detail) heartDetail = detail;
+    if (status !== "connected") {
+      smoothedBpm = null;
+      liveScore = null;
+    }
+    refreshHome();
+    if (ui.getCurrent() === "session") refreshSession();
+  }
+
+  async function connectSensor(): Promise<void> {
+    if (!heartRateSupported()) {
+      applyHeartStatus("unsupported", BLUETOOTH_UNAVAILABLE_MESSAGE);
+      return;
+    }
+    heartLink?.disconnect();
+    heartLink = await connectHeartRate({
+      onSample: noteHeartSample,
+      onStatus: applyHeartStatus,
+    });
+  }
+
+  function disconnectSensor(): void {
+    heartLink?.disconnect();
+    heartLink = null;
+    applyHeartStatus("disconnected", "切断しました。心拍なしでも学習できます。");
+  }
+
+  function rememberObservation(answer: QuestionAnswer): void {
+    if (
+      answer.heartRateBpm == null ||
+      answer.correct == null ||
+      answer.responseTimeMs == null
+    ) {
+      return;
+    }
+    fitObservations.push({
+      bpm: answer.heartRateBpm,
+      correct: answer.correct,
+      responseTimeMs: answer.responseTimeMs,
+    });
+  }
+
+  function heartResult(
+    ended: LearningSession | null,
+    saved: QuestionAnswer[],
+  ): HeartResultSummary | null {
+    if (!ended) return null;
+    const scored = saved.filter((answer) => typeof answer.fitScore === "number");
+    const withHr = saved.filter(
+      (answer) => typeof answer.heartRateBpm === "number" && typeof answer.correct === "boolean",
+    );
+    const samples = ended.heartSamples ?? [];
+    if (scored.length === 0 && withHr.length === 0 && samples.length < 2) return null;
+    const averageScore =
+      scored.length === 0
+        ? null
+        : Math.round(scored.reduce((sum, answer) => sum + (answer.fitScore ?? 0), 0) / scored.length);
+    const hrMax = currentHrMax();
+    const zones = timeInZones(
+      samples.map((sample) => ({ atMs: sample.offsetMs, bpm: sample.bpm })),
+      hrMax,
+    );
+    const zoneRows = (Object.keys(ZONE_LABEL) as HrZone[]).map((id) => ({
+      label: ZONE_LABEL[id],
+      seconds: zones[id] / 1000,
+    }));
+    const bands = accuracyByBand(
+      withHr.map((answer) => ({
+        bpm: answer.heartRateBpm ?? 0,
+        correct: answer.correct === true,
+      })),
+    ).map((band) => ({
+      label: `${band.fromBpm}–${band.fromBpm + 9} bpm`,
+      count: band.count,
+      accuracyPercent: Math.round(band.accuracy * 100),
+    }));
+    const source = ended.fitTargetSource === "personal" ? "あなた" : "標準";
+    const targetText =
+      ended.fitTargetBpm == null
+        ? "目標: 記録なし"
+        : `目標 ${Math.round(ended.fitTargetBpm)} bpm（${source}）`;
+    return { averageScore, targetText, zones: zoneRows, bands };
   }
 
   function interruptListening(): void {
@@ -249,6 +446,9 @@ async function boot(): Promise<void> {
     const ready = createReadySession(newId(), content.id, new Date().toISOString(), cursor);
     session = activateSession(ready);
     currentQuestion = questionById(content, cursor);
+    questionShownAt = Date.now();
+    sessionStartedMs = questionShownAt;
+    sessionTrace = [];
     sessionMessage = voiceSupported
       ? "再生を押すと問題が流れます。終わったら、エー／ビー／シーで答えてください。"
       : "再生を押すと問題が流れます。このブラウザでは画面のボタンで解答してください。";
@@ -276,6 +476,7 @@ async function boot(): Promise<void> {
     await markHeardCurrent();
     const nextId = nextAfter(content, currentQuestion.id);
     currentQuestion = questionById(content, nextId);
+    questionShownAt = Date.now();
     session = {
       ...session,
       cursorQuestionId: nextId,
@@ -308,13 +509,22 @@ async function boot(): Promise<void> {
 
   async function saveAndAdvance(choice: Choice, method: AnswerInputMethod): Promise<void> {
     if (!session || !currentQuestion) return;
+    const answeredAtMs = Date.now();
+    const bpm = smoothedBpm == null ? null : Math.round(smoothedBpm);
+    const target = currentTarget();
+    const score = bpm == null ? null : fitScore(bpm, target.targetBpm, currentHrMax());
+    const correct = gradeAnswer(choice, currentQuestion.correctChoice);
     const answer: QuestionAnswer = {
       id: newId(),
       sessionId: session.id,
       questionId: currentQuestion.id,
       choice,
       inputMethod: method,
-      answeredAt: new Date().toISOString(),
+      answeredAt: new Date(answeredAtMs).toISOString(),
+      heartRateBpm: bpm,
+      fitScore: score,
+      correct,
+      responseTimeMs: Math.max(0, answeredAtMs - questionShownAt),
     };
     try {
       await answersRepo.save(answer);
@@ -323,12 +533,19 @@ async function boot(): Promise<void> {
       refreshSession();
       return;
     }
-    const correct = gradeAnswer(choice, currentQuestion.correctChoice);
+    rememberObservation(answer);
     if (correct != null) {
       try {
         await gradeCue.play(correct);
       } catch {
         // The tone is a hint. A failed cue still keeps the saved answer.
+      }
+    }
+    if (heartSettings.cuesEnabled && score != null && bpm != null) {
+      try {
+        await speakJapanese(fitCuePhrase(score, bpm, target.targetBpm));
+      } catch {
+        // A stuck voice must not block the next question.
       }
     }
     await advanceToNext(shouldAutoplayAfter(method));
@@ -456,7 +673,16 @@ async function boot(): Promise<void> {
     player.pause();
     try {
       await markHeardCurrent();
-      const ended = endSession(session, new Date().toISOString());
+      const target = currentTarget();
+      const ended = endSession(
+        {
+          ...session,
+          heartSamples: sessionTrace,
+          fitTargetBpm: target.targetBpm,
+          fitTargetSource: target.source,
+        },
+        new Date().toISOString(),
+      );
       session = ended;
       await sessions.save(ended);
 
@@ -472,6 +698,7 @@ async function boot(): Promise<void> {
       await updateCacheStatus();
 
       const saved = await answersRepo.listBySession(ended.id);
+      lastRawAnswers = saved;
       lastAnswers = answerRows(saved);
       lastEndedSession = ended;
       session = null;
@@ -507,6 +734,18 @@ async function boot(): Promise<void> {
   try {
     content = await loadLearningContent();
     await reloadProgress();
+    const history = await answersRepo.listAll();
+    fitObservations = history.flatMap((answer) =>
+      answer.heartRateBpm == null || answer.correct == null || answer.responseTimeMs == null
+        ? []
+        : [
+            {
+              bpm: answer.heartRateBpm,
+              correct: answer.correct,
+              responseTimeMs: answer.responseTimeMs,
+            },
+          ],
+    );
     await updateCacheStatus();
     if (!cacheReady) {
       cacheMessage = "学習開始前に音声を端末へ用意してください。";

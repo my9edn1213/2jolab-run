@@ -36,6 +36,10 @@ export interface LearningSession {
   distanceMeters: number | null;
   distanceStatus: DistanceStatus;
   cursorQuestionId: string | null;
+  /** Samples taken about once a second while a sensor was connected. */
+  heartSamples?: { offsetMs: number; bpm: number }[];
+  fitTargetBpm?: number | null;
+  fitTargetSource?: "default" | "personal" | null;
 }
 
 export interface ProgressSummary {
@@ -60,4 +64,9 @@ export interface QuestionAnswer {
   choice: Choice;
   inputMethod: AnswerInputMethod;
   answeredAt: string;
+  /** Present when a sensor was connected. Older rows omit these. */
+  heartRateBpm?: number | null;
+  fitScore?: number | null;
+  correct?: boolean | null;
+  responseTimeMs?: number | null;
 }

@@ -24,6 +24,10 @@ After the session, the result shows the score, whether each answer was right, an
 
 ![Graded result with one correct answer and one incorrect answer](docs/screenshots/graded-result.png)
 
+With a heart-rate monitor connected, the session shows a large fit score and the current bpm.
+
+![Fit score of 100 at 106 bpm during a session](docs/screenshots/fit-score.png)
+
 ## Features
 
 - Five original Part 2 items. The audio is synthesized en-US speech, not official TOEIC material.
@@ -36,6 +40,19 @@ After the session, the result shows the score, whether each answer was right, an
 - The result screen shows the score as a count and a percentage, then each response with your choice, the correct choice, and the English question. An answer with no key is listed without a score.
 - The next session resumes at the saved question.
 - Installable PWA (web app manifest and a service worker).
+- Optional heart-rate fit score from any standard Bluetooth heart-rate broadcaster. The app still runs with no sensor.
+
+## Heart-rate fit score
+
+Connect from the home screen with **心拍を接続**. The browser must support Web Bluetooth (Chrome on Android or desktop). iPhone shows a short explanation and the rest of the app stays usable. The button looks for the standard Heart Rate service (`0x180D`) and reads measurement `0x2A37`, including both the 8-bit and 16-bit formats. That covers Garmin Broadcast Heart Rate, Xiaomi heart-rate sharing, and chest straps. Disconnects can be retried. Learning never waits on the sensor.
+
+Age defaults to 44. Maximum heart rate is `220 - age` unless you type an override. The guide target is 60% of that maximum. The score is 100 on the target and falls off as a Gaussian, about 50 when you are 15% of max away from the target (`sigma = 0.15 × HRmax / sqrt(2 ln 2)`). Beats are averaged over the last 10 seconds.
+
+Each answer stores the smoothed heart rate, the score, whether it was correct, and the response time. After 30 graded answers, the target moves to the 10 bpm band where accuracy is highest (a tie prefers the faster replies). The screen says whether the target is the standard guide（標準）or yours（あなた）.
+
+Between questions, and only if the cue toggle is on, a short Japanese line plays after the correct/incorrect tone and before the next question or the microphone: 「スコア82、いいペースです」, or, when the score is under 70, 「少しペースを落とすと覚えやすくなります」 or 「もう少しペースを上げてもOKです」.
+
+The result screen adds the average score, time in four heart-rate zones, and accuracy in each 10 bpm band for that session.
 
 The session screen states that Web Speech may send audio to Google.
 
@@ -111,7 +128,7 @@ The milestone list and the remaining user stories are in [`docs/DEVLOG.md`](docs
 
 音声認識を使うと、音声が Google のサーバーに送られる場合があります。画面にその旨を表示しています。
 
-距離の GPS 計測（US2）と累計進捗（US3）はこれからです。結果画面の距離は「未計測」です。解答の採点と問題文の表示は結果画面にあります。
+距離の GPS 計測（US2）と累計進捗（US3）はこれからです。結果画面の距離は「未計測」です。解答の採点と問題文の表示は結果画面にあります。心拍モニターをつなぐと、学習フィット（0–100）と今の bpm が出ます。未接続でも学習できます。Chrome 以外、とくに iPhone では Web Bluetooth が使えない旨を表示します。
 
 ### 動かし方
 
