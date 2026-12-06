@@ -1,8 +1,23 @@
 {
   "name": "2jolab-run",
-  "private": true,
   "version": "0.1.0",
+  "description": "TOEIC listening PWA for running. Built with Grok Bot + Grok Build and GitHub Spec Kit.",
+  "license": "MIT",
   "type": "module",
+  "homepage": "https://my9edn1213.github.io/2jolab-run/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/my9edn1213/2jolab-run.git"
+  },
+  "keywords": [
+    "pwa",
+    "typescript",
+    "vite",
+    "toeic",
+    "speech-recognition",
+    "web-speech-api",
+    "grok"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
