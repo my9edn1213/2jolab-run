@@ -13,9 +13,28 @@ export interface ResultAnswerRow {
   answeredAt: string;
 }
 
+export interface HeartBandRow {
+  label: string;
+  count: number;
+  accuracyPercent: number;
+}
+
+export interface HeartZoneRow {
+  label: string;
+  seconds: number;
+}
+
+export interface HeartResultSummary {
+  averageScore: number | null;
+  targetText: string;
+  zones: HeartZoneRow[];
+  bands: HeartBandRow[];
+}
+
 export interface ResultViewModel {
   session: LearningSession | null;
   answers: ResultAnswerRow[];
+  heart?: HeartResultSummary | null;
 }
 
 export interface ResultViewHandlers {
@@ -92,6 +111,7 @@ export function renderResult(
     <p>このセッションで聞いた問題数</p>
     <div class="metric metric-small">${count}</div>
     <div class="status-line" style="margin-top:1rem">距離: ${distance}</div>
+    ${heartSummaryHtml(model.heart)}
     <h2 style="margin-top:1.5rem">解答</h2>
     ${answerHtml}
     <div class="stack" style="margin-top:1.5rem">
@@ -102,4 +122,38 @@ export function renderResult(
 
   el.querySelector('[data-action="resume"]')?.addEventListener("click", handlers.onResume);
   el.querySelector('[data-action="home"]')?.addEventListener("click", handlers.onHome);
+}
+
+function formatSeconds(seconds: number): string {
+  const whole = Math.round(seconds);
+  const minutes = Math.floor(whole / 60);
+  const rest = whole % 60;
+  return `${minutes}:${String(rest).padStart(2, "0")}`;
+}
+
+function heartSummaryHtml(heart: HeartResultSummary | null | undefined): string {
+  if (!heart) return "";
+  const average = heart.averageScore == null ? "—" : String(heart.averageScore);
+  const zones = heart.zones
+    .map(
+      (zone) =>
+        `<li><span>${escapeHtml(zone.label)}</span><span>${formatSeconds(zone.seconds)}</span></li>`,
+    )
+    .join("");
+  const bands =
+    heart.bands.length === 0
+      ? `<p class="muted">このセッションの心拍つき解答はまだありません。</p>`
+      : `<ul class="zone-list">${heart.bands
+          .map(
+            (band) =>
+              `<li><span>${escapeHtml(band.label)}</span><span>${band.count}問 · ${band.accuracyPercent}%</span></li>`,
+          )
+          .join("")}</ul>`;
+  return `
+    <h2 style="margin-top:1.5rem">学習フィット</h2>
+    <p class="muted">${escapeHtml(heart.targetText)}</p>
+    <p>平均スコア</p>
+    <div class="metric metric-small">${average}</div>
+    <ul class="zone-list">${zones}</ul>
+    ${bands}`;
 }

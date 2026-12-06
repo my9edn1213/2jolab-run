@@ -2,6 +2,16 @@ import type { LearningContent, LearnerProgress } from "../../domain/types";
 import { resolveStartQuestionId } from "../../domain/progress";
 import { escapeHtml } from "../html";
 
+export interface HeartHomeState {
+  supported: boolean;
+  connected: boolean;
+  status: string;
+  age: number;
+  hrMaxOverride: number | null;
+  cuesEnabled: boolean;
+  targetText: string;
+}
+
 export interface HomeViewModel {
   content: LearningContent | null;
   progress: LearnerProgress | null;
@@ -10,12 +20,18 @@ export interface HomeViewModel {
   cacheMessage: string;
   preparing: boolean;
   error: string | null;
+  heart?: HeartHomeState;
 }
 
 export interface HomeViewHandlers {
   onPrepareAudio: () => void;
   onStart: () => void;
   onOpenProgress: () => void;
+  onConnectHeartRate?: () => void;
+  onDisconnectHeartRate?: () => void;
+  onHeartAge?: (age: number) => void;
+  onHeartMax?: (hrMax: number | null) => void;
+  onHeartCues?: (enabled: boolean) => void;
 }
 
 export function renderHome(
@@ -56,6 +72,7 @@ export function renderHome(
         進捗を見る
       </button>
     </div>
+    ${heartBlock(model.heart)}
     <p class="about-footer">
       <a href="https://github.com/my9edn1213/2jolab-run#built-with-grok" target="_blank" rel="noopener noreferrer">About / Built with Grok Bot + Grok Build</a>
     </p>
@@ -64,4 +81,47 @@ export function renderHome(
   el.querySelector('[data-action="prepare"]')?.addEventListener("click", handlers.onPrepareAudio);
   el.querySelector('[data-action="start"]')?.addEventListener("click", handlers.onStart);
   el.querySelector('[data-action="progress"]')?.addEventListener("click", handlers.onOpenProgress);
+  el.querySelector('[data-action="hr-connect"]')?.addEventListener("click", () => {
+    handlers.onConnectHeartRate?.();
+  });
+  el.querySelector('[data-action="hr-disconnect"]')?.addEventListener("click", () => {
+    handlers.onDisconnectHeartRate?.();
+  });
+  el.querySelector<HTMLInputElement>('[data-field="hr-age"]')?.addEventListener("change", (event) => {
+    const value = Number((event.target as HTMLInputElement).value);
+    if (Number.isFinite(value)) handlers.onHeartAge?.(value);
+  });
+  el.querySelector<HTMLInputElement>('[data-field="hr-max"]')?.addEventListener("change", (event) => {
+    const text = (event.target as HTMLInputElement).value.trim();
+    handlers.onHeartMax?.(text === "" ? null : Number(text));
+  });
+  el.querySelector<HTMLInputElement>('[data-field="hr-cues"]')?.addEventListener("change", (event) => {
+    handlers.onHeartCues?.((event.target as HTMLInputElement).checked);
+  });
+}
+
+function heartBlock(heart: HeartHomeState | undefined): string {
+  if (!heart) return "";
+  const connectLabel = heart.connected ? "接続中" : "心拍を接続";
+  return `
+    <section class="heart-setup">
+      <h2>学習フィット</h2>
+      <p class="muted">Garmin の心拍配信、Xiaomi の心拍共有、チェストストラップなど、標準の心拍サービスに接続できます。つながなくても学習できます。</p>
+      <p class="status-line">${escapeHtml(heart.status)}</p>
+      <p class="muted">${escapeHtml(heart.targetText)}</p>
+      <label class="field-label">年齢
+        <input data-field="hr-age" type="number" min="10" max="100" inputmode="numeric" value="${heart.age}" />
+      </label>
+      <label class="field-label">最大心拍（空欄なら 220−年齢）
+        <input data-field="hr-max" type="number" min="80" max="230" inputmode="numeric" placeholder="自動" value="${heart.hrMaxOverride ?? ""}" />
+      </label>
+      <label class="field-check">
+        <input data-field="hr-cues" type="checkbox" ${heart.cuesEnabled ? "checked" : ""} />
+        問題のあいだにペースの音声を出す
+      </label>
+      <button type="button" class="btn btn-secondary" data-action="hr-connect" ${heart.supported && !heart.connected ? "" : "disabled"}>
+        ${connectLabel}
+      </button>
+      ${heart.connected ? `<button type="button" class="btn btn-secondary" data-action="hr-disconnect">切断</button>` : ""}
+    </section>`;
 }

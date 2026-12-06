@@ -28,6 +28,7 @@ export interface ProgressRepository {
 export interface AnswerRepository {
   save(answer: QuestionAnswer): Promise<void>;
   listBySession(sessionId: string): Promise<QuestionAnswer[]>;
+  listAll(): Promise<QuestionAnswer[]>;
 }
 
 function assertSessionInvariants(session: LearningSession): void {
@@ -204,6 +205,16 @@ export function createAnswerRepository(
         db.close();
       }
     },
+    async listAll() {
+      const db = await openDb(factory);
+      try {
+        const tx = db.transaction(ANSWERS, "readonly");
+        const rows = await reqToPromise(tx.objectStore(ANSWERS).getAll());
+        return (rows as QuestionAnswer[]).sort(byAnsweredAt);
+      } finally {
+        db.close();
+      }
+    },
   };
 }
 
@@ -254,6 +265,9 @@ export function createMemoryAnswerRepository(
         .filter((answer) => answer.sessionId === sessionId)
         .sort(byAnsweredAt)
         .map((answer) => structuredClone(answer));
+    },
+    async listAll() {
+      return [...map.values()].sort(byAnsweredAt).map((answer) => structuredClone(answer));
     },
   };
 }
