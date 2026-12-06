@@ -6,6 +6,9 @@ export interface Question {
   audioUrl: string;
   transcript: string;
   promptLabel?: string;
+  /** Spoken A/B/C responses, in label order. Exactly one is the answer. */
+  choices: Record<Choice, string>;
+  correctChoice: Choice;
 }
 
 export interface LearningContent {

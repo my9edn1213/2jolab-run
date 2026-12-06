@@ -1,4 +1,4 @@
-const CACHE_NAME = "audio-v2";
+const CACHE_NAME = "audio-v3";
 
 export type CacheResult =
   | { ok: true }

@@ -158,17 +158,17 @@ $Scripts = @{
   "q02" = @{
     Question = "Would you mind closing the window a little?"
     Choices  = @(
+      "The weather looks nice today.",
       "No, not at all.",
-      "It's already closed.",
-      "The weather looks nice today."
+      "I already mailed the invoice."
     )
   }
   "q03" = @{
     Question = "When does the afternoon meeting start?"
     Choices  = @(
-      "At three o'clock.",
       "In the conference room.",
-      "Yes, every afternoon."
+      "Yes, every afternoon.",
+      "At three o'clock."
     )
   }
   "q04" = @{
@@ -182,9 +182,9 @@ $Scripts = @{
   "q05" = @{
     Question = "Have you finished reviewing the contract yet?"
     Choices  = @(
-      "Yes, I sent my comments this morning.",
       "The contract is for two years.",
-      "Not until next week."
+      "Yes, I sent my comments this morning.",
+      "The meeting room is upstairs."
     )
   }
 }

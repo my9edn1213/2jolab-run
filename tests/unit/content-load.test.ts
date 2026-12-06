@@ -25,6 +25,12 @@ describe("parseLearningContent", () => {
         audioUrl: "audio/part2/q01.wav",
         transcript: "Where is the station?",
         promptLabel: "Q1",
+        correctChoice: "A",
+        choices: {
+          A: "It's about two blocks that way.",
+          B: "Yes, I take the subway every day.",
+          C: "The train leaves at noon.",
+        },
       },
     ],
   };
@@ -42,6 +48,12 @@ describe("parseLearningContent", () => {
           audioUrl: `${import.meta.env.BASE_URL}audio/part2/q01.wav`,
           transcript: "Where is the station?",
           promptLabel: "Q1",
+          correctChoice: "A",
+          choices: {
+            A: "It's about two blocks that way.",
+            B: "Yes, I take the subway every day.",
+            C: "The train leaves at noon.",
+          },
         },
       ],
     });
@@ -70,6 +82,18 @@ describe("parseLearningContent", () => {
         items: [{ ...valid.items[0], transcript: "" }],
       }),
     ).toThrow(/transcript/);
+    expect(() =>
+      parseLearningContent({
+        ...valid,
+        items: [{ ...valid.items[0], correctChoice: "D" }],
+      }),
+    ).toThrow(/correctChoice/);
+    expect(() =>
+      parseLearningContent({
+        ...valid,
+        items: [{ ...valid.items[0], choices: { A: "only" } }],
+      }),
+    ).toThrow(/choices/);
   });
 
   it("parses the shipped sample and matches the spec copy", () => {
@@ -82,5 +106,11 @@ describe("parseLearningContent", () => {
     expect(content.items[0]?.audioUrl).toBe(`${import.meta.env.BASE_URL}audio/part2/q01.wav`);
     expect(content.items[0]?.promptLabel).toBe("Q1");
     expect(content.items.every((item) => item.transcript.length > 0)).toBe(true);
+    expect(content.items.map((item) => item.correctChoice)).toEqual(["A", "B", "C", "A", "B"]);
+    expect(content.items[0]?.choices.A).toBe("It's about two blocks that way.");
+    expect(content.items[1]?.choices.B).toBe("No, not at all.");
+    expect(content.items[2]?.choices.C).toBe("At three o'clock.");
+    expect(content.items[3]?.choices.A).toBe("Ms. Tanaka is scheduled to.");
+    expect(content.items[4]?.choices.B).toBe("Yes, I sent my comments this morning.");
   });
 });

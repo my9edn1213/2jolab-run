@@ -8,9 +8,9 @@ import { mergeHeardIntoProgress } from "../../src/domain/progress";
 import type { LearningSession, Question } from "../../src/domain/types";
 
 const questions: Question[] = [
-  { id: "q01", order: 0, audioUrl: "/a/1.wav", transcript: "A" },
-  { id: "q02", order: 1, audioUrl: "/a/2.wav", transcript: "B" },
-  { id: "q03", order: 2, audioUrl: "/a/3.wav", transcript: "C" },
+  { id: "q01", order: 0, audioUrl: "/a/1.wav", transcript: "A", choices: { A: "one", B: "two", C: "three" }, correctChoice: "A" },
+  { id: "q02", order: 1, audioUrl: "/a/2.wav", transcript: "B", choices: { A: "one", B: "two", C: "three" }, correctChoice: "A" },
+  { id: "q03", order: 2, audioUrl: "/a/3.wav", transcript: "C", choices: { A: "one", B: "two", C: "three" }, correctChoice: "A" },
 ];
 
 function session(partial: Partial<LearningSession> & Pick<LearningSession, "id">): LearningSession {

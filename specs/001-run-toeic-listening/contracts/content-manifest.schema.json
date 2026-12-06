@@ -25,7 +25,7 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["id", "order", "audioUrl", "transcript"],
+        "required": ["id", "order", "audioUrl", "transcript", "choices", "correctChoice"],
         "additionalProperties": false,
         "properties": {
           "id": {
@@ -48,6 +48,20 @@
           },
           "promptLabel": {
             "type": "string"
+          },
+          "choices": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["A", "B", "C"],
+            "properties": {
+              "A": { "type": "string", "minLength": 1 },
+              "B": { "type": "string", "minLength": 1 },
+              "C": { "type": "string", "minLength": 1 }
+            }
+          },
+          "correctChoice": {
+            "type": "string",
+            "enum": ["A", "B", "C"]
           }
         }
       }

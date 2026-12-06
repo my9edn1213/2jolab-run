@@ -16,7 +16,7 @@
 
 **Primary Dependencies**: Vite（ビルド・開発サーバー）のみを実行時／ビルド必須依存とする。UI フレームワーク・Workbox・IDB ラッパー・ルーターは採用しない。ブラウザ標準: Service Worker, Cache Storage, IndexedDB, Geolocation, HTMLAudioElement, Web Speech API（`SpeechRecognition` / `webkitSpeechRecognition`）, Web Audio（聞き取り開始の短い合図）, Web App Manifest
 
-**Storage**: IndexedDB（セッション・進捗・解答。DB version 2 で `answers`）。音声は Cache Storage（`audio-v2`）。アプリシェルは `app-shell-v5`。教材メタは静的 JSON
+**Storage**: IndexedDB（セッション・進捗・解答。DB version 2 で `answers`）。音声は Cache Storage（`audio-v3`）。アプリシェルは `app-shell-v5`。教材メタは静的 JSON
 
 **Testing**: Vitest（ドメイン／リポジトリ契約の単体テスト）。E2E フレームワークは初版必須にしない（quickstart 手動検証）
 
