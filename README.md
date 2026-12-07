@@ -84,6 +84,8 @@ Voice A/B/C answering is pull request [#1](https://github.com/my9edn1213/2jolab-
 
 ## Roadmap
 
+Tracked in the [open issues](https://github.com/my9edn1213/2jolab-run/issues).
+
 | | Status |
 | --- | --- |
 | GPS distance (US2) | Not built. The result line says the distance was not measured. |
