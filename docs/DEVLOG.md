@@ -2,13 +2,13 @@
 
 Honest milestones from the git history of [2JoLab RUN](https://github.com/my9edn1213/2jolab-run). Dates are the commit dates. The spec for all of this is [`specs/001-run-toeic-listening`](../specs/001-run-toeic-listening/spec.md).
 
-Grok Bot orchestrated the flow. The MVP was generated on the owner's PC with Cursor CLI. Pull request #1 and the 2026-12-06 polish were done by Grok Build cloud agents.
+Grok Bot orchestrated the flow. I generated the MVP on my own PC with Cursor CLI. Pull request #1 and the 2026-12-06 polish were done by Grok Build cloud agents.
 
 ## 2026-11-29 — MVP (User Story 1)
 
 `c7b3ae9` — **2JoLab RUN English MVP (Spec Kit: spec/plan/tasks + US1)**
 
-Spec Kit artifacts (spec, plan, tasks) and a working Part 2 session: load the sample manifest, cache audio before start, play / pause / end, record how many questions were heard, and resume at the saved cursor. Installable PWA shell. No GPS, no voice answers yet. Generated on the owner's PC: Grok Bot drove Cursor CLI through specify → plan → tasks → implement.
+Spec Kit artifacts (spec, plan, tasks) and a working Part 2 session: load the sample manifest, cache audio before start, play / pause / end, record how many questions were heard, and resume at the saved cursor. Installable PWA shell. No GPS, no voice answers yet. I generated it on my own PC: Grok Bot drove Cursor CLI through specify → plan → tasks → implement.
 
 ## 2026-11-29 — GitHub Pages subpath
 

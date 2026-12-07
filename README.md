@@ -78,7 +78,7 @@ The result screen adds the average score, time in four zones, and accuracy by he
 
 Grok Bot orchestrated the whole flow.
 
-The MVP was generated on the owner’s PC. Grok Bot drove Cursor CLI through Spec Kit: [spec](specs/001-run-toeic-listening/spec.md) → [plan](specs/001-run-toeic-listening/plan.md) → [tasks](specs/001-run-toeic-listening/tasks.md) → implement. That is commit `c7b3ae9`. The same local setup then fixed the `/2jolab-run/` subpath, replaced silent placeholders with spoken audio, and bumped the audio cache.
+I generated the MVP on my own PC. Grok Bot drove Cursor CLI through Spec Kit: [spec](specs/001-run-toeic-listening/spec.md) → [plan](specs/001-run-toeic-listening/plan.md) → [tasks](specs/001-run-toeic-listening/tasks.md) → implement. That is commit `c7b3ae9`. On that same PC I then fixed the `/2jolab-run/` subpath, replaced silent placeholders with spoken audio, and bumped the audio cache.
 
 Voice A/B/C answering is pull request [#1](https://github.com/my9edn1213/2jolab-run/pull/1), done by a Grok Build cloud agent. Later polish (grading, the fit score, and these docs) was done the same way. Milestones: [`docs/DEVLOG.md`](docs/DEVLOG.md).
 
