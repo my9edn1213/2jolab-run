@@ -1,0 +1,91 @@
+[English](README.md) | 日本語
+
+# 2JoLab RUN
+
+[![CI](https://github.com/my9edn1213/2jolab-run/actions/workflows/pages.yml/badge.svg)](https://github.com/my9edn1213/2jolab-run/actions/workflows/pages.yml)
+
+走りながら TOEIC Listening Part 2 を練習するアプリです。音声はスマホから流れます。オープンイヤーや骨伝導のイヤホン向けです。
+
+**公開デモ:** https://my9edn1213.github.io/2jolab-run/
+
+![A / B / C の大きなボタンがある学習画面](docs/screenshots/session-answering.png)
+
+## できること
+
+| | |
+| --- | --- |
+| 音声で A / B / C | 問題のあと「エー」「ビー」「シー」と言うか、大きなボタンを押す。スキップは自分で押したときだけ。 |
+| 採点 | 正解は短い上昇音、不正解は短い下降音。結果には自分の解答、正解、問題の英文が出る。 |
+| 学習フィット | 心拍モニターをつなぐと 0–100 のスコア。つながなくても学習できる。 |
+| オフライン PWA | 始める前に音声を端末へ保存。ホーム画面に追加できる。アカウントは不要。 |
+
+自作の Part 2 が 5 問。音声は英語（米国）の合成音声で、公式問題ではありません。次に開いたときは続きから始まります。
+
+## 画面
+
+![マイクが聞いているときの表示](docs/screenshots/listening-cue.png)
+
+![正解と不正解が並んだ結果画面](docs/screenshots/graded-result.png)
+
+![心拍 106 のときスコア 100 の学習画面](docs/screenshots/fit-score.png)
+
+採点を足す前の結果画面: [result-answers.png](docs/screenshots/result-answers.png)
+
+## スマホでの使い方
+
+1. **Android の Chrome**（またはパソコンの Chrome）でデモを開く。iPhone でも再生と A / B / C ボタンは使えます。心拍の接続と、このアプリの音声認識は Chrome 向けです。
+2. **音声を用意する** を押し、準備完了になるまで待つ。そのあと通信が切れても、用意した音声は流れます。
+3. 学習を開始する。オープンイヤーや骨伝導のイヤホンがあれば、それを使う。
+4. 再生する。問題が終わったら、声か A / B / C で答える。正解・不正解は短い音で分かります。
+5. 任意: ホームの **心拍を接続** で、Garmin の心拍配信、Xiaomi の心拍共有、チェストストラップをつなぐ。問題と問題のあいだに、ペースの短い日本語が流れます。
+6. 終了すると得点が見られます。音声認識を使うと、音声が Google のサーバーに送られることがあります。その旨は学習画面に書いてあります。
+
+## 技術と開発
+
+TypeScript、Vite、Vitest。UI フレームワークは使っていません。Service Worker、Cache Storage、IndexedDB、Web Speech、Web Bluetooth の心拍サービス（`0x180D` / `0x2A37`）、Web Audio の合図音。仕様は [`specs/001-run-toeic-listening`](specs/001-run-toeic-listening/spec.md) にあり、[GitHub Spec Kit](https://github.com/github/spec-kit) で書いています。
+
+### コマンド
+
+CI と同じ Node.js 22 です。
+
+```bash
+npm ci
+npm run dev       # http://localhost:5173/
+npm test
+npm run build     # 本番の base は /2jolab-run/
+npm run preview   # http://localhost:4173/2jolab-run/
+```
+
+`npm run dev` は `/` で開きます。本番ビルドは Vite の `base` を `/2jolab-run/` にするので、GitHub Pages でも画像や音声の場所がずれません。
+
+[`.github/workflows/pages.yml`](.github/workflows/pages.yml) は、プルリクエストと `main` への push で `npm test` と `npm run build` を実行します。公開はしません。公開サイトは [`gh-pages`](https://github.com/my9edn1213/2jolab-run/tree/gh-pages) ブランチです。本番ビルドの中身と `.nojekyll` を、fast-forward で置きます。`github-pages` の環境は `main` からのデプロイを許可していません。
+
+### 学習フィット
+
+| | |
+| --- | --- |
+| 年齢 | 初期値は 44 |
+| 最大心拍 | `220 − 年齢`。手入力もできる |
+| 標準の目標 | 最大心拍の 60%。そこでスコアは 100 |
+| 下がり方 | 最大心拍の ±15% 離れるとおよそ 50（`sigma = 0.15 × 最大心拍 / sqrt(2 ln 2)`） |
+| 平滑化 | 直近 10 秒の平均 |
+| 自分の目標 | 採点できた解答が 30 件を超えると、正答率がいちばん高い 10 bpm 幅へ移る。同点なら反応が速い方。画面は「標準」か「あなた」 |
+| 音声 | 初期状態でオン。70 未満で、心拍が高ければペースを落とす、低ければ上げてよい、と伝える。オフにもできる |
+
+結果画面には、平均スコア、4 つのゾーンにいた時間、10 bpm ごとの正答率も出ます。走った距離はまだ測っていません。
+
+## Grok で作った
+
+全体の進行は Grok Bot です。
+
+最初の MVP は、所有者の PC で作りました。Grok Bot が Cursor CLI を動かし、Spec Kit の順で進めています。[仕様](specs/001-run-toeic-listening/spec.md) → [計画](specs/001-run-toeic-listening/plan.md) → [タスク](specs/001-run-toeic-listening/tasks.md) → 実装。そのコミットが `c7b3ae9` です。同じ環境で、`/2jolab-run/` のサブパス、無音だったサンプル音声、古い音声キャッシュの置き換えまで直しています。
+
+音声での A / B / C はプルリクエスト [#1](https://github.com/my9edn1213/2jolab-run/pull/1) で、Grok Build のクラウドエージェントが実装しました。その後の採点、学習フィット、この文書も同じ進め方です。経緯は [`docs/DEVLOG.md`](docs/DEVLOG.md) にあります。
+
+## これからのこと
+
+| | 状態 |
+| --- | --- |
+| 走行距離（US2） | 未実装。結果の距離は「未計測」のまま。 |
+| 累計の進捗（US3） | 進捗画面は案内だけ。続きの位置はホームに出ている。 |
+| 正解と英文 | 答えた問題は結果に出る。スキップは採点しない。解説はない。 |
