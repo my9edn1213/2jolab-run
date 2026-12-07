@@ -84,6 +84,8 @@ npm run preview   # http://localhost:4173/2jolab-run/
 
 ## これからのこと
 
+続きは [未完了の Issue](https://github.com/my9edn1213/2jolab-run/issues) に書いてあります。
+
 | | 状態 |
 | --- | --- |
 | 走行距離（US2） | 未実装。結果の距離は「未計測」のまま。 |
