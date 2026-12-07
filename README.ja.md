@@ -78,7 +78,7 @@ npm run preview   # http://localhost:4173/2jolab-run/
 
 全体の進行は Grok Bot です。
 
-最初の MVP は、所有者の PC で作りました。Grok Bot が Cursor CLI を動かし、Spec Kit の順で進めています。[仕様](specs/001-run-toeic-listening/spec.md) → [計画](specs/001-run-toeic-listening/plan.md) → [タスク](specs/001-run-toeic-listening/tasks.md) → 実装。そのコミットが `c7b3ae9` です。同じ環境で、`/2jolab-run/` のサブパス、無音だったサンプル音声、古い音声キャッシュの置き換えまで直しています。
+最初の MVP は自分の PC で作りました。Grok Bot が Cursor CLI を動かし、Spec Kit の順で進めています。[仕様](specs/001-run-toeic-listening/spec.md) → [計画](specs/001-run-toeic-listening/plan.md) → [タスク](specs/001-run-toeic-listening/tasks.md) → 実装。そのコミットが `c7b3ae9` です。同じ PC で、`/2jolab-run/` のサブパス、無音だったサンプル音声、古い音声キャッシュの置き換えまで直しました。
 
 音声での A / B / C はプルリクエスト [#1](https://github.com/my9edn1213/2jolab-run/pull/1) で、Grok Build のクラウドエージェントが実装しました。その後の採点、学習フィット、この文書も同じ進め方です。経緯は [`docs/DEVLOG.md`](docs/DEVLOG.md) にあります。
 
