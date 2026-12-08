@@ -1,4 +1,4 @@
-export type ViewName = "home" | "session" | "result" | "progress";
+export type ViewName = "home" | "session" | "result" | "progress" | "log";
 
 export interface AppUI {
   show(view: ViewName): void;
@@ -7,7 +7,7 @@ export interface AppUI {
   mounts: Record<ViewName, HTMLElement>;
 }
 
-const VIEW_IDS: ViewName[] = ["home", "session", "result", "progress"];
+const VIEW_IDS: ViewName[] = ["home", "session", "result", "progress", "log"];
 
 export function createAppUI(root: HTMLElement): AppUI {
   root.innerHTML = `
@@ -15,6 +15,7 @@ export function createAppUI(root: HTMLElement): AppUI {
     <section id="view-session" class="view" data-view="session"></section>
     <section id="view-result" class="view" data-view="result"></section>
     <section id="view-progress" class="view" data-view="progress"></section>
+    <section id="view-log" class="view" data-view="log"></section>
   `;
 
   const mounts = {} as Record<ViewName, HTMLElement>;
