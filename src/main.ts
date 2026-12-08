@@ -1,6 +1,7 @@
 import "./styles.css";
 import { createAppUI } from "./app/ui";
 import { renderHome } from "./app/views/home";
+import { renderLog } from "./app/views/log";
 import { renderProgress } from "./app/views/progress";
 import { renderResult, type ResultAnswerRow } from "./app/views/result";
 import { paintFit, renderSession, type FitReadout } from "./app/views/session";
@@ -11,6 +12,18 @@ import { createGradeCue } from "./audio/grade-cue";
 import { createAudioPlayer } from "./audio/player";
 import { loadLearningContent } from "./content/load";
 import { gradeAnswer } from "./domain/grade";
+import {
+  appendPracticeLog,
+  clearPracticeLog,
+  downloadTextFile,
+  loadPracticeLog,
+  practiceLogFilename,
+  practiceLogToCsv,
+  practiceLogToJson,
+  stampSessionFitScore,
+  summarizePracticeLog,
+  type PracticeLogEntry,
+} from "./log/practice-log";
 import {
   BLUETOOTH_UNAVAILABLE_MESSAGE,
   connectHeartRate,
@@ -167,6 +180,10 @@ async function boot(): Promise<void> {
           heartSettings = { ...heartSettings, cuesEnabled: enabled };
           saveHeartSettings(heartSettings);
         },
+        onOpenLog: () => {
+          refreshLog();
+          ui.show("log");
+        },
         onOpenProgress: () => {
           renderProgress(
             ui.mounts.progress,
@@ -203,6 +220,22 @@ async function boot(): Promise<void> {
     );
   };
 
+  const refreshLog = () => {
+    renderLog(ui.mounts.log, summarizePracticeLog(loadPracticeLog(practiceStorage())), {
+      onExportJson: () => exportPractice("json"),
+      onExportCsv: () => exportPractice("csv"),
+      onClear: () => {
+        if (!window.confirm("この端末の練習ログを消しますか？")) return;
+        clearPracticeLog(practiceStorage());
+        refreshLog();
+      },
+      onHome: () => {
+        refreshHome();
+        ui.show("home");
+      },
+    });
+  };
+
   const refreshResult = () => {
     renderResult(
       ui.mounts.result,
@@ -220,6 +253,45 @@ async function boot(): Promise<void> {
       },
     );
   };
+
+  function practiceStorage(): Storage | null {
+    try {
+      return typeof localStorage === "undefined" ? null : localStorage;
+    } catch {
+      return null;
+    }
+  }
+
+  function recordPracticeAnswer(
+    answer: QuestionAnswer,
+    questionText: string,
+    correctAnswer: QuestionAnswer["choice"] | null,
+  ): void {
+    const entry: PracticeLogEntry = {
+      timestamp: answer.answeredAt,
+      sessionId: answer.sessionId,
+      questionId: answer.questionId,
+      questionText,
+      correctAnswer,
+      userAnswer: answer.choice,
+      inputMethod: answer.inputMethod === "voice" ? "voice" : "tap",
+      correct: answer.correct ?? null,
+      responseTimeMs: answer.responseTimeMs ?? 0,
+      heartRateBpm: answer.heartRateBpm ?? null,
+      sessionFitScore: null,
+    };
+    appendPracticeLog(entry, practiceStorage());
+  }
+
+  function exportPractice(extension: "json" | "csv"): void {
+    const rows = loadPracticeLog(practiceStorage());
+    const filename = practiceLogFilename(new Date(), extension);
+    if (extension === "csv") {
+      downloadTextFile(filename, practiceLogToCsv(rows), "text/csv;charset=utf-8");
+      return;
+    }
+    downloadTextFile(filename, practiceLogToJson(rows), "application/json");
+  }
 
   function answerRows(saved: QuestionAnswer[]): ResultAnswerRow[] {
     return saved.map((answer) => {
@@ -528,6 +600,7 @@ async function boot(): Promise<void> {
     };
     try {
       await answersRepo.save(answer);
+      recordPracticeAnswer(answer, currentQuestion.transcript, currentQuestion.correctChoice);
     } catch (err) {
       sessionMessage = err instanceof Error ? err.message : "解答の保存に失敗しました";
       refreshSession();
@@ -698,6 +771,14 @@ async function boot(): Promise<void> {
       await updateCacheStatus();
 
       const saved = await answersRepo.listBySession(ended.id);
+      const fitScores = saved
+        .map((answer) => answer.fitScore)
+        .filter((value): value is number => typeof value === "number");
+      const sessionFit =
+        fitScores.length === 0
+          ? null
+          : Math.round(fitScores.reduce((sum, value) => sum + value, 0) / fitScores.length);
+      stampSessionFitScore(ended.id, sessionFit, practiceStorage());
       lastRawAnswers = saved;
       lastAnswers = answerRows(saved);
       lastEndedSession = ended;

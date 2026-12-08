@@ -27,6 +27,7 @@ export interface HomeViewHandlers {
   onPrepareAudio: () => void;
   onStart: () => void;
   onOpenProgress: () => void;
+  onOpenLog?: () => void;
   onConnectHeartRate?: () => void;
   onDisconnectHeartRate?: () => void;
   onHeartAge?: (age: number) => void;
@@ -71,6 +72,9 @@ export function renderHome(
       <button type="button" class="btn btn-secondary" data-action="progress">
         進捗を見る
       </button>
+      <button type="button" class="btn btn-secondary" data-action="log">
+        ログ
+      </button>
     </div>
     ${heartBlock(model.heart)}
     <p class="about-footer">
@@ -81,6 +85,7 @@ export function renderHome(
   el.querySelector('[data-action="prepare"]')?.addEventListener("click", handlers.onPrepareAudio);
   el.querySelector('[data-action="start"]')?.addEventListener("click", handlers.onStart);
   el.querySelector('[data-action="progress"]')?.addEventListener("click", handlers.onOpenProgress);
+  el.querySelector('[data-action="log"]')?.addEventListener("click", () => handlers.onOpenLog?.());
   el.querySelector('[data-action="hr-connect"]')?.addEventListener("click", () => {
     handlers.onConnectHeartRate?.();
   });

@@ -18,6 +18,7 @@ TOEIC Listening Part 2 practice you can do on a run. Audio plays through the pho
 | Grading | A short rising or falling tone, then your choice, the correct choice, and the English question on the result screen. |
 | Heart-rate fit score | Optional 0–100 score from a standard Bluetooth heart-rate monitor. The app works with no sensor. |
 | Offline PWA | Cache the audio before you start. Add it to the home screen. No account. |
+| Practice log | I keep each answer on the phone. From ログ I can export JSON or CSV, or clear the log. |
 
 Five original Part 2 items, synthesized en-US speech. Not official TOEIC material. The next session resumes where you left off.
 
@@ -39,6 +40,7 @@ An earlier result screen, before grading: [result-answers.png](docs/screenshots/
 4. Press play. When the question ends, answer by voice or with A / B / C. You will hear a short tone for right or wrong.
 5. Optional: on the home screen, **心拍を接続** for a heart-rate monitor (Garmin broadcast, Xiaomi sharing, or a chest strap). A Japanese pace line can play between questions.
 6. End the session to see the score. Web Speech may send audio to Google; the session screen says so.
+7. Open **ログ** for a count of sessions, answers, and accuracy. **Export JSON** and **Export CSV** download `2jolab-run-log-YYYYMMDD-HHMM`. CSV is UTF-8 with a BOM. **Clear log** asks before deleting. The log stays on the phone, including offline, and keeps the newest 5,000 answers.
 
 ## Tech stack
 

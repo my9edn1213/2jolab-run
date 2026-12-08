@@ -45,6 +45,10 @@ Grok Build cloud agent, still orchestrated by Grok Bot.
 - Home screen credit linking to the [Built with Grok](../README.md#built-with-grok) section. App shell cache is `app-shell-v4` so installed phones drop the previous shell.
 - CI now runs test and build only. The failing Actions deploy was removed because this repo publishes by committing the production build to `gh-pages`.
 
+## 2026-12-08 — Practice log
+
+I added a practice log on the phone. Each answer is stored locally, and when a session ends I write that session's fit score onto those rows. From ログ I can export JSON or CSV, or clear the log after a confirm. The app shell cache is `app-shell-v8`.
+
 ## Roadmap
 
 Still open in [`tasks.md`](../specs/001-run-toeic-listening/tasks.md). None of these block a listening session.
