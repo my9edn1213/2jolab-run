@@ -23,6 +23,9 @@ TOEIC Listening Part 2 practice you can do on a run. Audio plays through the pho
 | Progress totals | 進捗 shows total distance, questions heard, and how much of each pack I have finished. Sessions without a measured distance are left out of the distance total. |
 | Review every question | The result lists every question I heard, skips included, with the English question and the three responses. A skip is shown as スキップ and is not graded. |
 | Question packs | Three original packs: Sample (5), Office (10), and Daily & Travel (10). 問題パック on the home screen plays one pack, or all of them in order. |
+| Heart-rate target | The home screen shows the target I am using, its bpm, and whether it is the standard 60% guide or my own band. Below 30 graded answers it stays on the guide. 標準の60%に戻す goes back to the guide after a confirm and keeps my saved answers. |
+| Screen stays on | While a session plays, the screen stays awake. Pausing or ending lets it sleep again. There is a switch on the home screen, and nothing changes if the browser has no Wake Lock. |
+| Review missed questions | 間違えた問題を復習 replays the questions whose latest graded answer was wrong. Get one right and it leaves the list. Answers go into the practice log like any other session. |
 
 25 original Part 2 items, synthesized en-US speech. Not official TOEIC material. The next session resumes where you left off.
 
@@ -45,7 +48,8 @@ An earlier result screen, before grading: [result-answers.png](docs/screenshots/
 5. Press play. When the question ends, answer by voice or with A / B / C. You will hear a short tone for right or wrong.
 5. Optional: on the home screen, **心拍を接続** for a heart-rate monitor (Garmin broadcast, Xiaomi sharing, or a chest strap). A Japanese pace line can play between questions.
 6. End the session to see the score and every question you heard, including skips. Web Speech may send audio to Google; the session screen says so.
-7. Open **ログ** for a count of sessions, answers, and accuracy. **Export JSON** and **Export CSV** download `2jolab-run-log-YYYYMMDD-HHMM`. CSV is UTF-8 with a BOM. **Clear log** asks before deleting. The log stays on the phone, including offline, and keeps the newest 5,000 answers.
+7. The home screen shows the heart-rate target I am using and why. **標準の60%に戻す** goes back to the guide and keeps my answers. **間違えた問題を復習（N問）** starts a session with only the questions I last got wrong.
+8. Open **ログ** for a count of sessions, answers, and accuracy. **Export JSON** and **Export CSV** download `2jolab-run-log-YYYYMMDD-HHMM`. CSV is UTF-8 with a BOM. **Clear log** asks before deleting. The log stays on the phone, including offline, and keeps the newest 5,000 answers.
 
 ## Tech stack
 
@@ -76,7 +80,7 @@ npm run preview   # http://localhost:4173/2jolab-run/
 | Guide target | 60% of HRmax. Score is 100 there |
 | Falloff | About 50 at ±15% of HRmax (`sigma = 0.15 × HRmax / sqrt(2 ln 2)`) |
 | Smoothing | Mean of the last 10 seconds |
-| Personal target | After 30 graded answers, the 10 bpm band with the best accuracy (a tie prefers faster replies). The screen says 標準 or あなた |
+| Personal target | After 30 graded answers, the 10 bpm band with the best accuracy (a tie prefers faster replies). The screen says 標準 or あなた. Resetting only changes which answers count; saved answers stay |
 | Cue | On by default. Under 70: slow down if HR is high, or speed up if it is low. Off if you toggle it |
 
 The result screen adds the average score, time in four zones, and accuracy by heart-rate band. The result screen also shows the distance for the session, next to the number of questions heard.
@@ -98,4 +102,7 @@ Tracked in the [open issues](https://github.com/my9edn1213/2jolab-run/issues).
 | GPS distance (US2) | Done in v0.6.1. Uses `watchPosition`, saved on the session and as a column in the log export. |
 | Progress totals (US3) | Done in v0.6.1. Total distance, questions heard, and sample completion. |
 | Transcript of every question (US4) | Done in v0.7.0. Answered and skipped questions are listed. Skips are not graded. No explanations. |
+| Heart-rate target (#12) | Done in v0.8.0. Shows the target in use and resets it to the 60% guide. |
+| Screen Wake Lock | Done in v0.8.0. The screen stays on during a session. |
+| Review missed questions | Done in v0.8.0. Replays questions whose latest graded answer was wrong. |
 | More Part 2 packs | Done in v0.7.0. Office and Daily & Travel, 20 new items with audio made by `scripts/generate-audio-edge.py`. |

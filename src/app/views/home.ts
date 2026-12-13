@@ -10,6 +10,8 @@ export interface HeartHomeState {
   hrMaxOverride: number | null;
   cuesEnabled: boolean;
   targetText: string;
+  /** The target in use, for the settings block. */
+  target?: { bpm: number; kindLabel: string; detail: string; canReset: boolean };
 }
 
 export interface HomeViewModel {
@@ -22,6 +24,10 @@ export interface HomeViewModel {
   error: string | null;
   heart?: HeartHomeState;
   gpsEnabled?: boolean;
+  /** Keep-screen-on setting. `supported` is false when the browser has no Wake Lock. */
+  wakeLock?: { enabled: boolean; supported: boolean };
+  /** How many questions are queued for review: those whose latest graded answer was wrong. */
+  reviewCount?: number;
   /** Pack choices. The content above is already the chosen playlist. */
   packs?: { options: { id: string; label: string }[]; selected: string };
 }
@@ -37,6 +43,9 @@ export interface HomeViewHandlers {
   onHeartMax?: (hrMax: number | null) => void;
   onHeartCues?: (enabled: boolean) => void;
   onGpsToggle?: (enabled: boolean) => void;
+  onWakeLockToggle?: (enabled: boolean) => void;
+  onStartReview?: () => void;
+  onHeartTargetReset?: () => void;
   onPackChange?: (packId: string) => void;
 }
 
@@ -76,6 +85,7 @@ export function renderHome(
       <button type="button" class="btn btn-primary" data-action="start" ${canStart ? "" : "disabled"}>
         学習を開始
       </button>
+      ${reviewBlock(model.reviewCount, model.preparing)}
       <button type="button" class="btn btn-secondary" data-action="progress">
         進捗を見る
       </button>
@@ -84,6 +94,7 @@ export function renderHome(
       </button>
     </div>
     ${gpsBlock(model.gpsEnabled)}
+    ${wakeLockBlock(model.wakeLock)}
     ${heartBlock(model.heart)}
     <p class="about-footer">
       <a href="https://github.com/my9edn1213/2jolab-run#built-with-grok" target="_blank" rel="noopener noreferrer">About / Built with Grok Bot + Grok Build</a>
@@ -93,6 +104,13 @@ export function renderHome(
   el.querySelector('[data-action="prepare"]')?.addEventListener("click", handlers.onPrepareAudio);
   el.querySelector('[data-action="start"]')?.addEventListener("click", handlers.onStart);
   el.querySelector('[data-action="progress"]')?.addEventListener("click", handlers.onOpenProgress);
+  el.querySelector('[data-action="review"]')?.addEventListener("click", () => handlers.onStartReview?.());
+  el.querySelector('[data-action="hr-target-reset"]')?.addEventListener("click", () => {
+    handlers.onHeartTargetReset?.();
+  });
+  el.querySelector<HTMLInputElement>('[data-field="wake-lock"]')?.addEventListener("change", (event) => {
+    handlers.onWakeLockToggle?.((event.target as HTMLInputElement).checked);
+  });
   el.querySelector('[data-action="log"]')?.addEventListener("click", () => handlers.onOpenLog?.());
   el.querySelector('[data-action="hr-connect"]')?.addEventListener("click", () => {
     handlers.onConnectHeartRate?.();
@@ -134,6 +152,32 @@ function packBlock(packs: HomeViewModel["packs"]): string {
     <p class="muted">「すべて」は最初の5問のあとに新しいパックが続きます。パックを変えたら音声を用意し直してください。</p>`;
 }
 
+function reviewBlock(count: number | undefined, preparing: boolean): string {
+  if (count === undefined) return "";
+  const note =
+    count > 0
+      ? ""
+      : `<p class="muted" data-role="review-empty">間違えた問題はありません。答えをまちがえると、ここにたまります。復習で正解すると消えます。</p>`;
+  return `
+      <button type="button" class="btn btn-secondary" data-action="review" ${count > 0 && !preparing ? "" : "disabled"}>
+        間違えた問題を復習（${count}問）
+      </button>
+      ${note}`;
+}
+
+function wakeLockBlock(wake: HomeViewModel["wakeLock"]): string {
+  if (!wake) return "";
+  return `
+    <section class="heart-setup">
+      <h2>画面を消さない</h2>
+      <p class="muted">学習中は画面が暗くならないようにします。一時停止や終了で元に戻ります。${wake.supported ? "" : "このブラウザでは使えないため、画面は通常どおり消えます。"}</p>
+      <label class="field-check">
+        <input data-field="wake-lock" type="checkbox" ${wake.enabled ? "checked" : ""} ${wake.supported ? "" : "disabled"} />
+        学習中は画面をつけたままにする
+      </label>
+    </section>`;
+}
+
 function gpsBlock(enabled: boolean | undefined): string {
   if (enabled === undefined) return "";
   return `
@@ -147,6 +191,21 @@ function gpsBlock(enabled: boolean | undefined): string {
     </section>`;
 }
 
+function targetBlock(heart: HeartHomeState): string {
+  const target = heart.target;
+  if (!target) return `<p class="muted">${escapeHtml(heart.targetText)}</p>`;
+  return `
+      <div class="target-box" data-role="hr-target">
+        <p class="status-line">いま使っている目標: <strong>${target.bpm} bpm</strong></p>
+        <p class="muted">${escapeHtml(target.kindLabel)}</p>
+        <p class="muted">${escapeHtml(target.detail)}</p>
+        <button type="button" class="btn btn-secondary" data-action="hr-target-reset" ${target.canReset ? "" : "disabled"}>
+          標準の60%に戻す
+        </button>
+        <p class="muted">戻しても、これまでの解答は消えません。これから貯めた解答であなたの帯を探し直します。</p>
+      </div>`;
+}
+
 function heartBlock(heart: HeartHomeState | undefined): string {
   if (!heart) return "";
   const connectLabel = heart.connected ? "接続中" : "心拍を接続";
@@ -155,7 +214,7 @@ function heartBlock(heart: HeartHomeState | undefined): string {
       <h2>学習フィット</h2>
       <p class="muted">Garmin の心拍配信、Xiaomi の心拍共有、チェストストラップなど、標準の心拍サービスに接続できます。つながなくても学習できます。</p>
       <p class="status-line">${escapeHtml(heart.status)}</p>
-      <p class="muted">${escapeHtml(heart.targetText)}</p>
+      ${targetBlock(heart)}
       <label class="field-label">年齢
         <input data-field="hr-age" type="number" min="10" max="100" inputmode="numeric" value="${heart.age}" />
       </label>

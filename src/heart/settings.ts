@@ -4,12 +4,17 @@ export interface HeartSettings {
   age: number;
   hrMaxOverride: number | null;
   cuesEnabled: boolean;
+  /**
+   * When the runner went back to the 60% guide. Answers saved before this time stay
+   * in storage but no longer count toward the personal band.
+   */
+  targetResetAt: string | null;
 }
 
 const STORAGE_KEY = "2jolab-run:heart-settings";
 
 export function defaultHeartSettings(): HeartSettings {
-  return { age: DEFAULT_AGE, hrMaxOverride: null, cuesEnabled: true };
+  return { age: DEFAULT_AGE, hrMaxOverride: null, cuesEnabled: true, targetResetAt: null };
 }
 
 export function sanitizeHeartSettings(raw: unknown): HeartSettings {
@@ -23,6 +28,9 @@ export function sanitizeHeartSettings(raw: unknown): HeartSettings {
     base.hrMaxOverride = Math.round(override);
   }
   if (typeof record.cuesEnabled === "boolean") base.cuesEnabled = record.cuesEnabled;
+  if (typeof record.targetResetAt === "string" && Number.isFinite(Date.parse(record.targetResetAt))) {
+    base.targetResetAt = record.targetResetAt;
+  }
   return base;
 }
 
