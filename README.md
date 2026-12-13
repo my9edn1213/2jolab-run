@@ -22,12 +22,15 @@ TOEIC Listening Part 2 practice you can do on a run. Audio plays through the pho
 | GPS distance | The phone's GPS measures how far I ran during a session. Noisy readings and jumps are dropped. If location is off, practice works the same and the distance stays unmeasured. |
 | Progress totals | 進捗 shows total distance, questions heard, and how much of each pack I have finished. Sessions without a measured distance are left out of the distance total. |
 | Review every question | The result lists every question I heard, skips included, with the English question and the three responses. A skip is shown as スキップ and is not graded. |
-| Question packs | Three original packs: Sample (5), Office (10), and Daily & Travel (10). 問題パック on the home screen plays one pack, or all of them in order. |
+| Question packs | Five original packs: Sample (5), Office (10), Daily & Travel (10), Meetings & Schedule (10), and Customer & Requests (10). 問題パック on the home screen plays one pack, or all of them in order. |
 | Heart-rate target | The home screen shows the target I am using, its bpm, and whether it is the standard 60% guide or my own band. Below 30 graded answers it stays on the guide. 標準の60%に戻す goes back to the guide after a confirm and keeps my saved answers. |
 | Screen stays on | While a session plays, the screen stays awake. Pausing or ending lets it sleep again. There is a switch on the home screen, and nothing changes if the browser has no Wake Lock. |
 | Review missed questions | 間違えた問題を復習 replays the questions whose latest graded answer was wrong. Get one right and it leaves the list. Answers go into the practice log like any other session. |
+| Earphone buttons | During a session, Bluetooth earphone buttons work through the Media Session API: play/pause, next skips to the next question, previous replays the current one. The lock screen shows the question and pack. |
+| Playback speed | 0.85x, 1.0x, 1.15x, or 1.25x, from the home screen or the session screen. The pitch stays natural and the choice is remembered. |
+| Progress charts | 進捗 draws accuracy by heart-rate band (<120, 120–139, 140–159, 160+ bpm) with the best band highlighted, and accuracy for my recent active days. Plain SVG, no chart library. |
 
-25 original Part 2 items, synthesized en-US speech. Not official TOEIC material. The next session resumes where you left off.
+45 original Part 2 items, synthesized en-US speech. Not official TOEIC material. The next session resumes where you left off.
 
 ## Screenshots
 
@@ -105,4 +108,4 @@ Tracked in the [open issues](https://github.com/my9edn1213/2jolab-run/issues).
 | Heart-rate target (#12) | Done in v0.8.0. Shows the target in use and resets it to the 60% guide. |
 | Screen Wake Lock | Done in v0.8.0. The screen stays on during a session. |
 | Review missed questions | Done in v0.8.0. Replays questions whose latest graded answer was wrong. |
-| More Part 2 packs | Done in v0.7.0. Office and Daily & Travel, 20 new items with audio made by `scripts/generate-audio-edge.py`. |
+| More Part 2 packs | Done in v0.7.0 and v0.9.0. Office, Daily & Travel, Meetings & Schedule, and Customer & Requests: 40 items with audio made by `scripts/generate-audio-edge.py`. |

@@ -1,5 +1,6 @@
 import type { Choice, LearningSession, Question } from "../../domain/types";
 import { escapeHtml } from "../html";
+import { PLAYBACK_SPEEDS, formatSpeed } from "../../audio/speed";
 
 export interface FitReadout {
   connected: boolean;
@@ -19,6 +20,8 @@ export interface SessionViewModel {
   review?: boolean;
   /** Distance status line. Empty when GPS is off. */
   distanceText?: string;
+  /** Current playback speed. The speed buttons are left out when absent. */
+  playbackSpeed?: number;
 }
 
 export interface SessionViewHandlers {
@@ -27,6 +30,7 @@ export interface SessionViewHandlers {
   onChoice: (choice: Choice) => void;
   onSkip: () => void;
   onEnd: () => void;
+  onSpeedChange?: (speed: number) => void;
 }
 
 const CHOICES: Choice[] = ["A", "B", "C"];
@@ -64,6 +68,7 @@ export function renderSession(
       <button type="button" class="btn btn-secondary" data-action="pause" ${model.playing ? "" : "disabled"}>一時停止</button>
       <button type="button" class="btn btn-danger" data-action="end">終了</button>
     </div>
+    ${speedRow(model.playbackSpeed)}
     <p class="disclosure">
       音声での解答には Chrome の音声認識（Web Speech API）を使います。認識のため、音声が Google のサーバーに送信される場合があります。マイクを使わないときや、うまく聞き取れないときは、画面の A / B / C ボタンで解答できます。
     </p>
@@ -73,11 +78,23 @@ export function renderSession(
   el.querySelector('[data-action="pause"]')?.addEventListener("click", handlers.onPause);
   el.querySelector('[data-action="skip"]')?.addEventListener("click", handlers.onSkip);
   el.querySelector('[data-action="end"]')?.addEventListener("click", handlers.onEnd);
+  for (const speed of PLAYBACK_SPEEDS) {
+    el.querySelector(`[data-speed="${speed}"]`)?.addEventListener("click", () => handlers.onSpeedChange?.(speed));
+  }
   for (const choice of CHOICES) {
     el.querySelector(`[data-choice="${choice}"]`)?.addEventListener("click", () => {
       handlers.onChoice(choice);
     });
   }
+}
+
+function speedRow(speed: number | undefined): string {
+  if (speed === undefined) return "";
+  const buttons = PLAYBACK_SPEEDS.map((value) => {
+    const on = value === speed;
+    return `<button type="button" class="btn btn-speed${on ? " is-on" : ""}" data-speed="${value}" aria-pressed="${on}">${formatSpeed(value)}</button>`;
+  }).join("");
+  return `<div class="speed-row" role="group" aria-label="再生速度" style="margin-top:0.75rem">${buttons}</div>`;
 }
 
 export function paintFit(root: HTMLElement, fit: FitReadout): boolean {

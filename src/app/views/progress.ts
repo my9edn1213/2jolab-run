@@ -1,11 +1,15 @@
 import type { ProgressSummary } from "../../domain/types";
 import { formatDistance } from "../../distance/distance";
 import { escapeHtml } from "../html";
+import type { DailyChart, HrBandChart } from "../../log/charts";
+import { dailyChartHtml, hrBandChartHtml } from "./charts";
 
 export interface ProgressViewModel {
   summary: ProgressSummary;
   /** Shown when the summary could not be read. */
   error?: string | null;
+  /** Charts built from the practice log. Left out when absent. */
+  charts?: { hrBands: HrBandChart; daily: DailyChart };
 }
 
 export interface ProgressViewHandlers {
@@ -31,12 +35,21 @@ export function renderProgress(
   el.innerHTML = `
     <h1>進捗</h1>
     ${body}
+    ${model.error ? "" : chartsHtml(model)}
     <div class="stack" style="margin-top:1rem">
       <button type="button" class="btn btn-secondary" data-action="home">ホームへ</button>
     </div>
   `;
   el.querySelector('[data-action="home"]')?.addEventListener("click", handlers.onHome);
   el.querySelector('[data-action="start-first"]')?.addEventListener("click", () => handlers.onStart?.());
+}
+
+function chartsHtml(model: ProgressViewModel): string {
+  const charts = model.charts;
+  if (!charts) return "";
+  const hasData = charts.hrBands.total > 0 || charts.daily.total > 0;
+  if (!model.summary.hasAnySession && !hasData) return "";
+  return `${dailyChartHtml(charts.daily)}${hrBandChartHtml(charts.hrBands)}`;
 }
 
 function totalsHtml(summary: ProgressSummary): string {

@@ -69,6 +69,16 @@ I also made the screen stay on while a session plays, using the Screen Wake Lock
 
 Last, 間違えた問題を復習（N問）. The list is built from the practice log: a question is in it when its latest graded answer was wrong, so one correct answer in a review takes it off. Skips are not in the log, so they never count. The review plays only those questions, makes sure their audio is on the phone, writes answers to the log like any session, and does not move my saved place in the packs. The app shell cache is `app-shell-v11`.
 
+## 2026-12-13 — Earphone controls, playback speed, charts, and 20 more questions
+
+I added earphone controls with the Media Session API. While a session runs, play/pause on my Bluetooth earphones plays or pauses the question, next skips to the next one, and previous starts the current question again from the top. The lock screen shows the question number and pack, the play state follows the player, and the handlers are removed when the session ends. Browsers without Media Session just keep the on-screen buttons.
+
+I added a playback speed setting: 0.85x, 1.0x, 1.15x, and 1.25x, on the home screen and as four buttons on the session screen. The speed is saved, applied at once, and applied again each time a new question loads, with the pitch kept natural where the browser supports it.
+
+I added two charts to 進捗, drawn as plain SVG from the practice log: accuracy by heart-rate band (<120, 120–139, 140–159, 160+ bpm) with the best band highlighted, and accuracy for up to 14 recent days that have graded answers. With no data each chart is one short line.
+
+Last, two more original packs, Meetings & Schedule and Customer & Requests (q26–q45), with audio made by `scripts/generate-audio-edge.py`. The correct answers are split 7/7/6 across A/B/C. Earlier ids and audio are unchanged, so saved progress and logs still match. The app shell cache is `app-shell-v12`.
+
 ## Roadmap
 
 Still open in [`tasks.md`](../specs/001-run-toeic-listening/tasks.md). None of these block a listening session.

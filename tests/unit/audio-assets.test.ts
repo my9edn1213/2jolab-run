@@ -43,6 +43,20 @@ describe("shipped Part 2 audio", () => {
     }
   });
 
+  it("ships 45 audio files: 5 WAV and 40 MP3, through q45", () => {
+    const onDisk = fs.readdirSync(new URL("audio/part2/", publicDir));
+    expect(onDisk).toHaveLength(45);
+    expect(onDisk.filter((name) => name.endsWith(".wav"))).toHaveLength(5);
+    expect(onDisk.filter((name) => name.endsWith(".mp3"))).toHaveLength(40);
+    expect(onDisk).toContain("q26.mp3");
+    expect(onDisk).toContain("q45.mp3");
+  });
+
+  it("keeps the content copy in sync with the shipped manifest", () => {
+    const copy = JSON.parse(new TextDecoder().decode(fs.readFileSync(new URL("../content/part2-sample.json", publicDir))));
+    expect(copy).toEqual(JSON.parse(new TextDecoder().decode(bytes("content/part2-sample.json"))));
+  });
+
   it("ships no audio file that the manifest does not use", () => {
     const used = new Set(shippedManifest.items.map((item) => item.audioUrl.replace("audio/part2/", "")));
     const onDisk = fs.readdirSync(new URL("audio/part2/", publicDir));

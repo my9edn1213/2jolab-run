@@ -1,9 +1,16 @@
+import { applySpeed, DEFAULT_PLAYBACK_SPEED, normalizeSpeed } from "./speed";
+
 export interface AudioPlayer {
   load(url: string): Promise<void>;
   play(): Promise<void>;
   pause(): void;
   getCurrentUrl(): string | null;
   isPlaying(): boolean;
+  /** Plays at this speed from now on, including clips loaded later. */
+  setPlaybackRate(rate: number): void;
+  getPlaybackRate(): number;
+  /** Moves back to the start of the loaded clip. Does not start playback. */
+  rewind(): void;
   /** Fires when playback reaches the end, not when paused or reloaded. */
   onEnded(handler: () => void): () => void;
 }
@@ -33,6 +40,7 @@ export function createAudioPlayer(audio: HTMLAudioElement = new Audio()): AudioP
   let playing = false;
   let acceptPlay = false;
   let loadGeneration = 0;
+  let rate: number = DEFAULT_PLAYBACK_SPEED;
   const endedHandlers = new Set<() => void>();
 
   const stopUnsolicited = () => {
@@ -94,12 +102,15 @@ export function createAudioPlayer(audio: HTMLAudioElement = new Audio()): AudioP
         audio.addEventListener("error", onError);
         audio.src = url;
         audio.load();
+        // Loading a new source resets the rate in some browsers.
+        applySpeed(audio, rate);
         onReady();
       });
     },
 
     async play() {
       acceptPlay = true;
+      applySpeed(audio, rate);
       try {
         await audio.play();
         playing = true;
@@ -114,6 +125,23 @@ export function createAudioPlayer(audio: HTMLAudioElement = new Audio()): AudioP
       acceptPlay = false;
       playing = false;
       audio.pause();
+    },
+
+    setPlaybackRate(next) {
+      rate = normalizeSpeed(next);
+      applySpeed(audio, rate);
+    },
+
+    getPlaybackRate() {
+      return rate;
+    },
+
+    rewind() {
+      try {
+        audio.currentTime = 0;
+      } catch {
+        // Nothing loaded yet.
+      }
     },
 
     getCurrentUrl() {

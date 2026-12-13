@@ -35,12 +35,14 @@ function memoryStorage(): Storage {
 }
 
 describe("shipped question packs", () => {
-  it("ships the sample pack plus two new original packs", () => {
-    expect(listPacks(content).map((pack) => pack.id)).toEqual(["sample", "office", "daily"]);
+  it("ships the sample pack plus four original packs", () => {
+    expect(listPacks(content).map((pack) => pack.id)).toEqual(["sample", "office", "daily", "meetings", "customer"]);
     expect(selectPack(content, "sample").items).toHaveLength(5);
     expect(selectPack(content, "office").items).toHaveLength(10);
     expect(selectPack(content, "daily").items).toHaveLength(10);
-    expect(content.items).toHaveLength(25);
+    expect(selectPack(content, "meetings").items).toHaveLength(10);
+    expect(selectPack(content, "customer").items).toHaveLength(10);
+    expect(content.items).toHaveLength(45);
   });
 
   it("gives every item a transcript, three distinct choices, and exactly one correct choice", () => {
@@ -63,6 +65,27 @@ describe("shipped question packs", () => {
     });
   });
 
+  it("keeps the v0.9 packs at q26-q45 with balanced answers", () => {
+    const added = content.items.filter((item) => item.packId === "meetings" || item.packId === "customer");
+    expect(added.map((item) => item.id)).toEqual(
+      Array.from({ length: 20 }, (_, index) => `q${index + 26}`),
+    );
+    expect(selectPack(content, "meetings").items.map((item) => item.id)).toEqual(added.slice(0, 10).map((item) => item.id));
+    for (const key of ["A", "B", "C"] as const) {
+      const count = added.filter((item) => item.correctChoice === key).length;
+      expect(count).toBeGreaterThanOrEqual(6);
+      expect(count).toBeLessThanOrEqual(7);
+    }
+    for (const item of added) expect(item.audioUrl.endsWith(`audio/part2/${item.id}.mp3`)).toBe(true);
+  });
+
+  it("keeps the earlier ids, audio, and answers unchanged", () => {
+    const first = content.items.slice(0, 25);
+    expect(first.map((item) => item.correctChoice).join("")).toBe("ABCABACBABCABCABACBCABCAC");
+    expect(first.slice(0, 5).every((item) => item.audioUrl.endsWith(".wav"))).toBe(true);
+    expect(first[24]!.transcript).toBe("Shall I call a taxi for you?");
+  });
+
   it("spreads the correct answers across A, B, and C in the new packs", () => {
     const fresh = content.items.filter((item) => item.packId !== "sample");
     for (const key of ["A", "B", "C"] as const) {
@@ -80,7 +103,9 @@ describe("pack selection", () => {
   });
 
   it("labels packs with their question count", () => {
-    expect(packLabel(content, ALL_PACKS)).toBe("すべてのパック（25問）");
+    expect(packLabel(content, ALL_PACKS)).toBe("すべてのパック（45問）");
+    expect(packLabel(content, "meetings")).toBe("Meetings & Schedule（10問）");
+    expect(packLabel(content, "customer")).toBe("Customer & Requests（10問）");
     expect(packLabel(content, "office")).toBe("Office（10問）");
   });
 
@@ -131,12 +156,14 @@ describe("progress across packs", () => {
   it("counts completion over every pack and per pack", () => {
     const summary = summarizeProgress([ended], progressWith(["q01", "q02", "q06", "old-id"]), content);
     expect(summary.uniqueCompletedCount).toBe(3);
-    expect(summary.totalQuestionCount).toBe(25);
-    expect(summary.completionRatio).toBeCloseTo(3 / 25);
+    expect(summary.totalQuestionCount).toBe(45);
+    expect(summary.completionRatio).toBeCloseTo(3 / 45);
     expect(summary.packs).toEqual([
       { id: "sample", title: "Sample", completed: 2, total: 5 },
       { id: "office", title: "Office", completed: 1, total: 10 },
       { id: "daily", title: "Daily & Travel", completed: 0, total: 10 },
+      { id: "meetings", title: "Meetings & Schedule", completed: 0, total: 10 },
+      { id: "customer", title: "Customer & Requests", completed: 0, total: 10 },
     ]);
   });
 

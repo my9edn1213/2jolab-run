@@ -197,6 +197,6 @@ const fs = (await import(/* @vite-ignore */ "node:" + "fs")) as NodeFs;
 describe("offline app shell", () => {
   it("bumps the service worker cache so installed apps update", () => {
     const sw = fs.readFileSync(new URL("../../public/sw.js", import.meta.url), "utf8");
-    expect(sw).toContain('APP_SHELL = "app-shell-v11"');
+    expect(sw).toContain('APP_SHELL = "app-shell-v12"');
   });
 });
