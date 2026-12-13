@@ -1,4 +1,4 @@
-import type { Choice, LearningContent, Question } from "../domain/types";
+import type { Choice, LearningContent, Question, QuestionPack } from "../domain/types";
 
 const CHOICE_KEYS = ["A", "B", "C"] as const;
 
@@ -63,7 +63,37 @@ function assertQuestion(raw: unknown, index: number): Question {
   if (typeof q.promptLabel === "string") {
     question.promptLabel = q.promptLabel;
   }
+  if (q.packId !== undefined) {
+    if (typeof q.packId !== "string" || q.packId.length < 1) {
+      throw new ContentLoadError(`items[${index}].packId must be a non-empty string`);
+    }
+    question.packId = q.packId;
+  }
   return question;
+}
+
+function parsePacks(raw: unknown): QuestionPack[] {
+  if (!Array.isArray(raw) || raw.length < 1) {
+    throw new ContentLoadError("packs must be a non-empty array");
+  }
+  const seen = new Set<string>();
+  return raw.map((entry, index) => {
+    if (!entry || typeof entry !== "object") {
+      throw new ContentLoadError(`packs[${index}] must be an object`);
+    }
+    const p = entry as Record<string, unknown>;
+    if (typeof p.id !== "string" || p.id.length < 1 || p.id === "all") {
+      throw new ContentLoadError(`packs[${index}].id must be a non-empty string other than "all"`);
+    }
+    if (seen.has(p.id)) throw new ContentLoadError(`duplicate pack id "${p.id}"`);
+    seen.add(p.id);
+    if (typeof p.title !== "string" || p.title.length < 1) {
+      throw new ContentLoadError(`packs[${index}].title must be a non-empty string`);
+    }
+    const pack: QuestionPack = { id: p.id, title: p.title };
+    if (typeof p.description === "string") pack.description = p.description;
+    return pack;
+  });
 }
 
 export function parseLearningContent(raw: unknown): LearningContent {
@@ -83,12 +113,30 @@ export function parseLearningContent(raw: unknown): LearningContent {
   if (!Array.isArray(m.items) || m.items.length < 1) {
     throw new ContentLoadError("items must be a non-empty array");
   }
-  return {
+  const items = m.items.map(assertQuestion);
+  const ids = new Set<string>();
+  for (const item of items) {
+    if (ids.has(item.id)) throw new ContentLoadError(`duplicate item id "${item.id}"`);
+    ids.add(item.id);
+  }
+  const content: LearningContent = {
     id: m.id,
     title: m.title,
     part: "part2",
-    items: m.items.map(assertQuestion),
+    items,
   };
+  if (m.packs !== undefined) {
+    const packs = parsePacks(m.packs);
+    const packIds = new Set(packs.map((pack) => pack.id));
+    for (const item of items) {
+      if (item.packId === undefined) item.packId = packs[0]!.id;
+      if (!packIds.has(item.packId)) {
+        throw new ContentLoadError(`items "${item.id}" uses unknown pack "${item.packId}"`);
+      }
+    }
+    content.packs = packs;
+  }
+  return content;
 }
 
 export async function loadLearningContent(

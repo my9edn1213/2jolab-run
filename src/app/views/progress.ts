@@ -54,7 +54,19 @@ function totalsHtml(summary: ProgressSummary): string {
     <p>聞いた問題数（延べ）</p>
     <div class="metric metric-small">${summary.totalListenedCount}</div>
     <p class="muted">${summary.sessionCount}セッション</p>
-    <p>Part 2 サンプルの完了</p>
+    <p>Part 2 問題の完了</p>
     <div class="metric metric-small">${summary.uniqueCompletedCount}/${summary.totalQuestionCount}</div>
-    <p class="muted">${percent}%</p>`;
+    <p class="muted">${percent}%</p>
+    ${packsHtml(summary)}`;
+}
+
+function packsHtml(summary: ProgressSummary): string {
+  if (!summary.packs || summary.packs.length < 2) return "";
+  const rows = summary.packs
+    .map(
+      (pack) =>
+        `<li><span>${escapeHtml(pack.title)}</span><span>${pack.completed}/${pack.total}</span></li>`,
+    )
+    .join("");
+  return `<p>パックごとの完了</p><ul class="zone-list">${rows}</ul>`;
 }

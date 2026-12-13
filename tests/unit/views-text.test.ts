@@ -91,3 +91,50 @@ describe("home and progress text", () => {
     expect(el.innerHTML).not.toContain("<story>");
   });
 });
+
+describe("home pack selector", () => {
+  it("shows the pack choices and marks the chosen one", () => {
+    const el = mount();
+    renderHome(
+      el,
+      {
+        content,
+        progress: null,
+        cacheReady: true,
+        cacheProgress: { ready: 1, total: 1 },
+        cacheMessage: "",
+        preparing: false,
+        error: null,
+        packs: {
+          selected: "office",
+          options: [
+            { id: "all", label: "すべてのパック（25問）" },
+            { id: "office", label: "Office <10>" },
+          ],
+        },
+      },
+      { onPrepareAudio() {}, onStart() {}, onOpenProgress() {} },
+    );
+    expect(el.innerHTML).toContain("問題パック");
+    expect(el.innerHTML).toContain('<option value="office" selected>Office &lt;10&gt;</option>');
+    expect(el.innerHTML).toContain("すべてのパック（25問）");
+  });
+
+  it("counts only the playlist's questions in the home progress line", () => {
+    const el = mount();
+    renderHome(
+      el,
+      {
+        content,
+        progress: { contentId: "c1", completedQuestionIds: ["q<1>", "other"], nextQuestionId: null, updatedAt: "" },
+        cacheReady: true,
+        cacheProgress: { ready: 1, total: 1 },
+        cacheMessage: "",
+        preparing: false,
+        error: null,
+      },
+      { onPrepareAudio() {}, onStart() {}, onOpenProgress() {} },
+    );
+    expect(el.innerHTML).toContain("進捗 1/1");
+  });
+});

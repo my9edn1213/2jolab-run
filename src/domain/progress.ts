@@ -82,7 +82,7 @@ export function summarizeProgress(
   }
   const ids = new Set(content?.items.map((item) => item.id) ?? []);
   const done = new Set((progress?.completedQuestionIds ?? []).filter((id) => ids.has(id)));
-  return {
+  const summary: ProgressSummary = {
     totalDistanceMeters,
     totalListenedCount,
     sessionCount: finished.length,
@@ -90,4 +90,16 @@ export function summarizeProgress(
     hasAnySession: finished.length > 0,
     ...completionRatioInputs(done.size, ids.size),
   };
+  if (content?.packs && content.packs.length > 0) {
+    summary.packs = content.packs.map((pack) => {
+      const items = content.items.filter((item) => (item.packId ?? content.packs![0]!.id) === pack.id);
+      return {
+        id: pack.id,
+        title: pack.title,
+        completed: items.filter((item) => done.has(item.id)).length,
+        total: items.length,
+      };
+    });
+  }
+  return summary;
 }

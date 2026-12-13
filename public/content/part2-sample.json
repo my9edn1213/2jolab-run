@@ -1,7 +1,24 @@
 {
   "id": "part2-sample-v1",
-  "title": "Part 2 Sample (Original Demo)",
+  "title": "Part 2 Original Packs",
   "part": "part2",
+  "packs": [
+    {
+      "id": "sample",
+      "title": "Sample",
+      "description": "最初の5問"
+    },
+    {
+      "id": "office",
+      "title": "Office",
+      "description": "職場の会話10問"
+    },
+    {
+      "id": "daily",
+      "title": "Daily & Travel",
+      "description": "街・お店・旅行の会話10問"
+    }
+  ],
   "items": [
     {
       "id": "q01",
@@ -14,7 +31,8 @@
         "A": "It's about two blocks that way.",
         "B": "Yes, I take the subway every day.",
         "C": "The train leaves at noon."
-      }
+      },
+      "packId": "sample"
     },
     {
       "id": "q02",
@@ -27,7 +45,8 @@
         "A": "The weather looks nice today.",
         "B": "No, not at all.",
         "C": "I already mailed the invoice."
-      }
+      },
+      "packId": "sample"
     },
     {
       "id": "q03",
@@ -40,7 +59,8 @@
         "A": "In the conference room.",
         "B": "Yes, every afternoon.",
         "C": "At three o'clock."
-      }
+      },
+      "packId": "sample"
     },
     {
       "id": "q04",
@@ -53,7 +73,8 @@
         "A": "Ms. Tanaka is scheduled to.",
         "B": "It's in the main hall.",
         "C": "Tomorrow afternoon."
-      }
+      },
+      "packId": "sample"
     },
     {
       "id": "q05",
@@ -66,6 +87,287 @@
         "A": "The contract is for two years.",
         "B": "Yes, I sent my comments this morning.",
         "C": "The meeting room is upstairs."
+      },
+      "packId": "sample"
+    },
+    {
+      "id": "q06",
+      "packId": "office",
+      "order": 5,
+      "audioUrl": "audio/part2/q06.mp3",
+      "transcript": "Why was the shipment delayed?",
+      "promptLabel": "Q6",
+      "correctChoice": "A",
+      "choices": {
+        "A": "Because of a storm at the port.",
+        "B": "Please ship it by Friday.",
+        "C": "Yes, it arrived yesterday."
+      }
+    },
+    {
+      "id": "q07",
+      "packId": "office",
+      "order": 6,
+      "audioUrl": "audio/part2/q07.mp3",
+      "transcript": "Should we order lunch or go out to eat?",
+      "promptLabel": "Q7",
+      "correctChoice": "C",
+      "choices": {
+        "A": "Yes, I already ate.",
+        "B": "The restaurant opens at eleven.",
+        "C": "Let's just order in today."
+      }
+    },
+    {
+      "id": "q08",
+      "packId": "office",
+      "order": 7,
+      "audioUrl": "audio/part2/q08.mp3",
+      "transcript": "How many people signed up for the workshop?",
+      "promptLabel": "Q8",
+      "correctChoice": "B",
+      "choices": {
+        "A": "It's on the third floor.",
+        "B": "About twenty so far.",
+        "C": "For two hours."
+      }
+    },
+    {
+      "id": "q09",
+      "packId": "office",
+      "order": 8,
+      "audioUrl": "audio/part2/q09.mp3",
+      "transcript": "Could you send me the updated budget?",
+      "promptLabel": "Q9",
+      "correctChoice": "A",
+      "choices": {
+        "A": "Sure, I'll email it right away.",
+        "B": "The budget was approved last year.",
+        "C": "No, I didn't update my phone."
+      }
+    },
+    {
+      "id": "q10",
+      "packId": "office",
+      "order": 9,
+      "audioUrl": "audio/part2/q10.mp3",
+      "transcript": "Is the printer on this floor still broken?",
+      "promptLabel": "Q10",
+      "correctChoice": "B",
+      "choices": {
+        "A": "I printed thirty copies.",
+        "B": "The technician is coming at two.",
+        "C": "It's on the fourth floor."
+      }
+    },
+    {
+      "id": "q11",
+      "packId": "office",
+      "order": 10,
+      "audioUrl": "audio/part2/q11.mp3",
+      "transcript": "Who's in charge of the new client account?",
+      "promptLabel": "Q11",
+      "correctChoice": "C",
+      "choices": {
+        "A": "Please enter your account number.",
+        "B": "It was charged twice.",
+        "C": "Mr. Lopez is handling it."
+      }
+    },
+    {
+      "id": "q12",
+      "packId": "office",
+      "order": 11,
+      "audioUrl": "audio/part2/q12.mp3",
+      "transcript": "When will the lobby renovation be finished?",
+      "promptLabel": "Q12",
+      "correctChoice": "A",
+      "choices": {
+        "A": "By the end of the month.",
+        "B": "Right next to the elevators.",
+        "C": "Yes, it was a big project."
+      }
+    },
+    {
+      "id": "q13",
+      "packId": "office",
+      "order": 12,
+      "audioUrl": "audio/part2/q13.mp3",
+      "transcript": "Where should I put these boxes?",
+      "promptLabel": "Q13",
+      "correctChoice": "B",
+      "choices": {
+        "A": "About ten boxes.",
+        "B": "Next to the copy machine is fine.",
+        "C": "I put on a jacket."
+      }
+    },
+    {
+      "id": "q14",
+      "packId": "office",
+      "order": 13,
+      "audioUrl": "audio/part2/q14.mp3",
+      "transcript": "You've met our new marketing director, haven't you?",
+      "promptLabel": "Q14",
+      "correctChoice": "C",
+      "choices": {
+        "A": "The market opens early.",
+        "B": "We'll meet at noon.",
+        "C": "Yes, at last week's conference."
+      }
+    },
+    {
+      "id": "q15",
+      "packId": "office",
+      "order": 14,
+      "audioUrl": "audio/part2/q15.mp3",
+      "transcript": "Why don't we move the meeting to Thursday?",
+      "promptLabel": "Q15",
+      "correctChoice": "A",
+      "choices": {
+        "A": "That works for me.",
+        "B": "Because it was moved.",
+        "C": "In meeting room B."
+      }
+    },
+    {
+      "id": "q16",
+      "packId": "daily",
+      "order": 15,
+      "audioUrl": "audio/part2/q16.mp3",
+      "transcript": "What time does the museum close today?",
+      "promptLabel": "Q16",
+      "correctChoice": "B",
+      "choices": {
+        "A": "It's close to the station.",
+        "B": "At six this evening.",
+        "C": "Modern art, mostly."
+      }
+    },
+    {
+      "id": "q17",
+      "packId": "daily",
+      "order": 16,
+      "audioUrl": "audio/part2/q17.mp3",
+      "transcript": "Do you know if this bus goes to the airport?",
+      "promptLabel": "Q17",
+      "correctChoice": "A",
+      "choices": {
+        "A": "You should ask the driver.",
+        "B": "About forty dollars.",
+        "C": "The flight was on time."
+      }
+    },
+    {
+      "id": "q18",
+      "packId": "daily",
+      "order": 17,
+      "audioUrl": "audio/part2/q18.mp3",
+      "transcript": "Would you like a window seat or an aisle seat?",
+      "promptLabel": "Q18",
+      "correctChoice": "C",
+      "choices": {
+        "A": "I'll open the window.",
+        "B": "Yes, I would.",
+        "C": "An aisle seat, please."
+      }
+    },
+    {
+      "id": "q19",
+      "packId": "daily",
+      "order": 18,
+      "audioUrl": "audio/part2/q19.mp3",
+      "transcript": "How do I get to the city library?",
+      "promptLabel": "Q19",
+      "correctChoice": "B",
+      "choices": {
+        "A": "I borrowed three books.",
+        "B": "Take the number five bus.",
+        "C": "It's very quiet there."
+      }
+    },
+    {
+      "id": "q20",
+      "packId": "daily",
+      "order": 19,
+      "audioUrl": "audio/part2/q20.mp3",
+      "transcript": "Has the pharmacy closed already?",
+      "promptLabel": "Q20",
+      "correctChoice": "C",
+      "choices": {
+        "A": "Some cold medicine.",
+        "B": "Close the door, please.",
+        "C": "No, it's open until nine."
+      }
+    },
+    {
+      "id": "q21",
+      "packId": "daily",
+      "order": 20,
+      "audioUrl": "audio/part2/q21.mp3",
+      "transcript": "Where can I buy a ticket for the concert?",
+      "promptLabel": "Q21",
+      "correctChoice": "A",
+      "choices": {
+        "A": "At the box office downstairs.",
+        "B": "The band was excellent.",
+        "C": "Twenty-five dollars each."
+      }
+    },
+    {
+      "id": "q22",
+      "packId": "daily",
+      "order": 21,
+      "audioUrl": "audio/part2/q22.mp3",
+      "transcript": "Why is the store so crowded today?",
+      "promptLabel": "Q22",
+      "correctChoice": "B",
+      "choices": {
+        "A": "Every Saturday morning.",
+        "B": "There's a big sale this weekend.",
+        "C": "Yes, I'll store it there."
+      }
+    },
+    {
+      "id": "q23",
+      "packId": "daily",
+      "order": 22,
+      "audioUrl": "audio/part2/q23.mp3",
+      "transcript": "Can you recommend a good place for dinner nearby?",
+      "promptLabel": "Q23",
+      "correctChoice": "C",
+      "choices": {
+        "A": "I had pasta.",
+        "B": "Dinner is at seven.",
+        "C": "The Italian place on the corner is great."
+      }
+    },
+    {
+      "id": "q24",
+      "packId": "daily",
+      "order": 23,
+      "audioUrl": "audio/part2/q24.mp3",
+      "transcript": "Who left this umbrella at the front desk?",
+      "promptLabel": "Q24",
+      "correctChoice": "A",
+      "choices": {
+        "A": "It might be Ms. Chen's.",
+        "B": "It's raining hard.",
+        "C": "Turn left at the desk."
+      }
+    },
+    {
+      "id": "q25",
+      "packId": "daily",
+      "order": 24,
+      "audioUrl": "audio/part2/q25.mp3",
+      "transcript": "Shall I call a taxi for you?",
+      "promptLabel": "Q25",
+      "correctChoice": "C",
+      "choices": {
+        "A": "I called him yesterday.",
+        "B": "About twenty minutes.",
+        "C": "Thanks, but I'll walk."
       }
     }
   ]

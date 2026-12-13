@@ -6,16 +6,33 @@ export interface Question {
   audioUrl: string;
   transcript: string;
   promptLabel?: string;
+  /** Which question pack the item belongs to. */
+  packId?: string;
   /** Spoken A/B/C responses, in label order. Exactly one is the answer. */
   choices: Record<Choice, string>;
   correctChoice: Choice;
+}
+
+export interface QuestionPack {
+  id: string;
+  title: string;
+  description?: string;
 }
 
 export interface LearningContent {
   id: string;
   title: string;
   part: "part2";
+  /** Optional groups of items. Older manifests have none. */
+  packs?: QuestionPack[];
   items: Question[];
+}
+
+export interface PackProgress {
+  id: string;
+  title: string;
+  completed: number;
+  total: number;
 }
 
 export interface LearnerProgress {
@@ -52,6 +69,8 @@ export interface ProgressSummary {
   sessionCount: number;
   /** Sessions that have a measured distance. */
   measuredSessionCount: number;
+  /** Per-pack completion, present when the content has packs. */
+  packs?: PackProgress[];
 }
 
 /** Part 2 response choice. Voice and buttons share this set. */
