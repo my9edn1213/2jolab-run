@@ -61,6 +61,14 @@ I made the result screen list every question I heard in the session, in order, i
 
 I also added two original Part 2 packs: Office (10 items) and Daily & Travel (10 items), with WH-questions, yes/no and tag questions, choice questions, suggestions, and indirect answers. I wrote `scripts/generate-audio-edge.py` to speak each item straight from the manifest with two en-US neural voices (question, then A, B, C), so the audio always matches the transcript and choices. The new files are MP3, about 20 seconds and 120 KB each. The first five items keep their WAV audio and ids, so answers saved against them still load. 問題パック on the home screen plays one pack or all of them in order; 進捗 shows completion per pack. The app shell cache is `app-shell-v10`.
 
+## 2026-12-13 — Heart-rate target, screen stays on, review missed questions
+
+I added a heart-rate target readout to the home screen. It shows the target in use, its bpm, and whether it is the standard 60% guide or my own band, with a line on why. With fewer than 30 graded heart-rate answers it stays on the guide and says how many more it needs. 標準の60%に戻す asks first, then stores a reset time in the heart settings. Answers saved before that time stop counting toward the personal band, but nothing is deleted.
+
+I also made the screen stay on while a session plays, using the Screen Wake Lock API. It lets go on pause and on end, asks again when the page becomes visible, and quietly does nothing if the browser has no Wake Lock or refuses. A switch on the home screen turns it off.
+
+Last, 間違えた問題を復習（N問）. The list is built from the practice log: a question is in it when its latest graded answer was wrong, so one correct answer in a review takes it off. Skips are not in the log, so they never count. The review plays only those questions, makes sure their audio is on the phone, writes answers to the log like any session, and does not move my saved place in the packs. The app shell cache is `app-shell-v11`.
+
 ## Roadmap
 
 Still open in [`tasks.md`](../specs/001-run-toeic-listening/tasks.md). None of these block a listening session.
@@ -68,6 +76,10 @@ Still open in [`tasks.md`](../specs/001-run-toeic-listening/tasks.md). None of t
 ### US2 and US3 — done
 
 GPS distance and progress totals shipped in v0.6.1 (see above).
+
+### Heart-rate target, screen stays on, review — done
+
+Shipped in v0.8.0 (see above). Issue #11 (voice answers on iPhone) is still open.
 
 ### US4 — Transcript and answer key
 

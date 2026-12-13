@@ -21,6 +21,7 @@ import {
   saveSelectedPack,
   selectPack,
 } from "./content/packs";
+import { weakQuestions } from "./log/weak";
 import { buildReview } from "./domain/review";
 import { gradeAnswer } from "./domain/grade";
 import {
@@ -43,6 +44,9 @@ import {
   type HeartRateLink,
   type HeartLinkStatus,
 } from "./heart/bluetooth";
+import { describeFitTarget, answeredSinceReset } from "./heart/target";
+import { createWakeLock } from "./screen/wake-lock";
+import { loadWakeLockEnabled, saveWakeLockEnabled } from "./screen/settings";
 import { fitCuePhrase, speakJapanese } from "./heart/cue";
 import { chooseFitTarget, type FitObservation } from "./heart/personalize";
 import { fitScore, resolveHrMax } from "./heart/score";
@@ -125,6 +129,7 @@ async function boot(): Promise<void> {
   const recognizer = createWebSpeechRecognizer();
   const cue = createListenCue();
   const tracker = createDistanceTracker();
+  const wake = createWakeLock();
 
   let content: LearningContent | null = null;
   let progress: LearnerProgress | null = null;
@@ -162,9 +167,13 @@ async function boot(): Promise<void> {
   let fitObservations: FitObservation[] = [];
   let gpsEnabled = loadGpsEnabled();
   let sessionGps = false;
+  let wakeEnabled = loadWakeLockEnabled();
+  /** The questions of a running review, or null for a normal session. */
+  let reviewPlaylist: LearningContent | null = null;
 
   /** The questions to play: the chosen pack, or every pack in order. */
-  const playlist = (): LearningContent | null => (content ? selectPack(content, packId) : null);
+  const playlist = (): LearningContent | null =>
+    reviewPlaylist ?? (content ? selectPack(content, packId) : null);
   const audioUrls = () => playlist()?.items.map((q) => q.audioUrl) ?? [];
   const packChoices = () =>
     content
@@ -191,6 +200,8 @@ async function boot(): Promise<void> {
         error: homeError,
         heart: heartHomeState(),
         gpsEnabled,
+        wakeLock: { enabled: wakeEnabled, supported: wake.supported },
+        reviewCount: weakQuestions(loadPracticeLog(practiceStorage()), content).length,
       },
       {
         onPrepareAudio: () => void prepareAudio(),
@@ -228,6 +239,12 @@ async function boot(): Promise<void> {
           gpsEnabled = enabled;
           saveGpsEnabled(enabled);
         },
+        onWakeLockToggle: (enabled) => {
+          wakeEnabled = enabled;
+          saveWakeLockEnabled(enabled);
+        },
+        onStartReview: () => void startSession("review"),
+        onHeartTargetReset: () => resetHeartTarget(),
         onOpenLog: () => {
           refreshLog();
           ui.show("log");
@@ -236,6 +253,14 @@ async function boot(): Promise<void> {
       },
     );
   };
+
+  function resetHeartTarget(): void {
+    if (!window.confirm("目標を標準の最大心拍60%に戻しますか？これまでの解答は消えません。")) return;
+    heartSettings = { ...heartSettings, targetResetAt: new Date().toISOString() };
+    saveHeartSettings(heartSettings);
+    fitObservations = [];
+    refreshHome();
+  }
 
   async function openProgress(): Promise<void> {
     let error: string | null = null;
@@ -298,6 +323,7 @@ async function boot(): Promise<void> {
         listening,
         message: sessionMessage,
         fit: currentFit(),
+        review: reviewPlaylist != null,
         distanceText: distanceLine(),
       },
       {
@@ -451,6 +477,7 @@ async function boot(): Promise<void> {
       hrMaxOverride: heartSettings.hrMaxOverride,
       cuesEnabled: heartSettings.cuesEnabled,
       targetText: `いまの目標: ${Math.round(target.targetBpm)} bpm（${label}）`,
+      target: describeFitTarget(target),
     };
   }
 
@@ -608,21 +635,43 @@ async function boot(): Promise<void> {
     await sessions.save(session);
   }
 
-  async function startSession(): Promise<void> {
+  async function startSession(mode: "normal" | "review" = "normal"): Promise<void> {
     if (!content) return;
     if (transitioning) return;
-    await updateCacheStatus();
-    if (!cacheReady) {
-      homeError = "先に「音声を用意する」を完了してください。";
-      refreshHome();
-      return;
+    reviewPlaylist = null;
+    if (mode === "review") {
+      const items = weakQuestions(loadPracticeLog(practiceStorage()), content);
+      if (items.length === 0) {
+        homeError = "復習する問題はありません。";
+        refreshHome();
+        return;
+      }
+      // Review audio can come from any pack, so make sure each file is on the phone.
+      const cached = await audioCache.ensureCached(items.map((item) => item.audioUrl));
+      if (!cached.ok) {
+        homeError =
+          "復習する問題の音声を用意できませんでした。オンラインで「音声を用意する」を押してからもう一度試してください。";
+        refreshHome();
+        return;
+      }
+      reviewPlaylist = { ...content, items };
+    } else {
+      await updateCacheStatus();
+      if (!cacheReady) {
+        homeError = "先に「音声を用意する」を完了してください。";
+        refreshHome();
+        return;
+      }
     }
 
     interruptListening();
     micDenied = false;
     voiceSupported = recognizer.isSupported();
     await reloadProgress();
-    const cursor = resolvePlaylistStart(playlist()!, progress);
+    const cursor =
+      reviewPlaylist != null
+        ? sortedQuestions(reviewPlaylist)[0]!.id
+        : resolvePlaylistStart(playlist()!, progress);
     const ready = createReadySession(newId(), content.id, new Date().toISOString(), cursor);
     session = activateSession(ready);
     tracker.stop();
@@ -635,6 +684,10 @@ async function boot(): Promise<void> {
     sessionMessage = voiceSupported
       ? "再生を押すと問題が流れます。終わったら、エー／ビー／シーで答えてください。"
       : "再生を押すと問題が流れます。このブラウザでは画面のボタンで解答してください。";
+    if (reviewPlaylist) {
+      sessionMessage = `間違えた問題の復習です（${reviewPlaylist.items.length}問）。${sessionMessage}`;
+    }
+    void wake.setActive(wakeEnabled);
     await persistSession();
     try {
       await loadCurrentAudio();
@@ -750,6 +803,7 @@ async function boot(): Promise<void> {
   async function onPlay(): Promise<void> {
     if (transitioning) return;
     interruptListening();
+    if (session?.status === "active") void wake.setActive(wakeEnabled);
     try {
       await player.play();
       if (transitioning) return;
@@ -767,6 +821,7 @@ async function boot(): Promise<void> {
     if (transitioning) return;
     interruptListening();
     player.pause();
+    void wake.setActive(false);
     sessionMessage = "一時停止しました。再生でもう一度聞くか、A / B / C を押してください。";
     refreshSession();
   }
@@ -859,6 +914,7 @@ async function boot(): Promise<void> {
       await markHeardCurrent();
       const target = currentTarget();
       tracker.stop();
+      void wake.setActive(false);
       const ended = endSession(
         {
           ...withDistance(session),
@@ -871,15 +927,19 @@ async function boot(): Promise<void> {
       session = ended;
       await sessions.save(ended);
 
-      const updated = mergeHeardIntoProgress(
-        progress,
-        content.id,
-        ended.heardQuestionIds,
-        sortedQuestions(playlist()!),
-        new Date().toISOString(),
-      );
-      await progressRepo.save(updated);
-      progress = updated;
+      // A review replays questions already heard, so it leaves the saved place alone.
+      if (!reviewPlaylist) {
+        const updated = mergeHeardIntoProgress(
+          progress,
+          content.id,
+          ended.heardQuestionIds,
+          sortedQuestions(playlist()!),
+          new Date().toISOString(),
+        );
+        await progressRepo.save(updated);
+        progress = updated;
+      }
+      reviewPlaylist = null;
       await updateCacheStatus();
 
       const saved = await answersRepo.listBySession(ended.id);
@@ -920,6 +980,10 @@ async function boot(): Promise<void> {
     }
   });
 
+  window.addEventListener("pagehide", (event) => {
+    if (!event.persisted) wake.dispose();
+  });
+
   window.addEventListener("hashchange", () => {
     if (ui.getCurrent() !== "session") {
       interruptListening();
@@ -932,7 +996,10 @@ async function boot(): Promise<void> {
     await reloadProgress();
     const history = await answersRepo.listAll();
     fitObservations = history.flatMap((answer) =>
-      answer.heartRateBpm == null || answer.correct == null || answer.responseTimeMs == null
+      answer.heartRateBpm == null ||
+      answer.correct == null ||
+      answer.responseTimeMs == null ||
+      !answeredSinceReset(answer.answeredAt, heartSettings.targetResetAt)
         ? []
         : [
             {

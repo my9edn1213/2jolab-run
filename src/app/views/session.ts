@@ -15,6 +15,8 @@ export interface SessionViewModel {
   listening: boolean;
   message: string;
   fit?: FitReadout;
+  /** True while a review of missed questions is running. */
+  review?: boolean;
   /** Distance status line. Empty when GPS is off. */
   distanceText?: string;
 }
@@ -40,7 +42,7 @@ export function renderSession(
   const liveText = model.listening ? "聞いています" : model.playing ? "再生中" : "ボタンで解答";
 
   el.innerHTML = `
-    <h1>学習中</h1>
+    <h1>${model.review ? "復習中" : "学習中"}</h1>
     ${fitBlock(model.fit)}
     <p>いまの問題: <strong>${escapeHtml(label)}</strong></p>
     <div class="status-line">このセッションで聞いた問題: <span class="metric" style="font-size:1.25rem">${listened}</span></div>
