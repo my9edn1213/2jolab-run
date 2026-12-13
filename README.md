@@ -19,6 +19,8 @@ TOEIC Listening Part 2 practice you can do on a run. Audio plays through the pho
 | Heart-rate fit score | Optional 0–100 score from a standard Bluetooth heart-rate monitor. The app works with no sensor. |
 | Offline PWA | Cache the audio before you start. Add it to the home screen. No account. |
 | Practice log | I keep each answer on the phone. From ログ I can export JSON or CSV, or clear the log. |
+| GPS distance | The phone's GPS measures how far I ran during a session. Noisy readings and jumps are dropped. If location is off, practice works the same and the distance stays unmeasured. |
+| Progress totals | 進捗 shows total distance, questions heard, and how much of the sample I have finished. Sessions without a measured distance are left out of the distance total. |
 
 Five original Part 2 items, synthesized en-US speech. Not official TOEIC material. The next session resumes where you left off.
 
@@ -37,7 +39,8 @@ An earlier result screen, before grading: [result-answers.png](docs/screenshots/
 1. Open the demo in **Chrome on Android** (or desktop Chrome). iPhone can play and tap A/B/C; Web Bluetooth and this app’s voice recognizer are Chrome features.
 2. Tap **音声を用意する** and wait until the audio is ready. After that, those files play with the network off.
 3. Start the session. Use open-ear or bone-conduction headphones if you have them.
-4. Press play. When the question ends, answer by voice or with A / B / C. You will hear a short tone for right or wrong.
+4. The first time, Chrome asks for location so the app can measure distance. You can say no, or turn off **GPSで距離を測る** on the home screen. Practice works either way.
+5. Press play. When the question ends, answer by voice or with A / B / C. You will hear a short tone for right or wrong.
 5. Optional: on the home screen, **心拍を接続** for a heart-rate monitor (Garmin broadcast, Xiaomi sharing, or a chest strap). A Japanese pace line can play between questions.
 6. End the session to see the score. Web Speech may send audio to Google; the session screen says so.
 7. Open **ログ** for a count of sessions, answers, and accuracy. **Export JSON** and **Export CSV** download `2jolab-run-log-YYYYMMDD-HHMM`. CSV is UTF-8 with a BOM. **Clear log** asks before deleting. The log stays on the phone, including offline, and keeps the newest 5,000 answers.
@@ -74,7 +77,7 @@ npm run preview   # http://localhost:4173/2jolab-run/
 | Personal target | After 30 graded answers, the 10 bpm band with the best accuracy (a tie prefers faster replies). The screen says 標準 or あなた |
 | Cue | On by default. Under 70: slow down if HR is high, or speed up if it is low. Off if you toggle it |
 
-The result screen adds the average score, time in four zones, and accuracy by heart-rate band. Distance is still unmeasured.
+The result screen adds the average score, time in four zones, and accuracy by heart-rate band. The result screen also shows the distance for the session, next to the number of questions heard.
 
 ## Built with Grok
 
@@ -90,6 +93,6 @@ Tracked in the [open issues](https://github.com/my9edn1213/2jolab-run/issues).
 
 | | Status |
 | --- | --- |
-| GPS distance (US2) | Not built. The result line says the distance was not measured. |
-| Progress totals (US3) | The progress screen is a placeholder. Home already shows where you resume. |
+| GPS distance (US2) | Done in v0.6.1. Uses `watchPosition`, saved on the session and as a column in the log export. |
+| Progress totals (US3) | Done in v0.6.1. Total distance, questions heard, and sample completion. |
 | Answer key and transcript | On the result screen for answers you gave. Skips are not graded. No explanations. |

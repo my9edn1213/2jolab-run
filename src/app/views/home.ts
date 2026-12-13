@@ -21,6 +21,7 @@ export interface HomeViewModel {
   preparing: boolean;
   error: string | null;
   heart?: HeartHomeState;
+  gpsEnabled?: boolean;
 }
 
 export interface HomeViewHandlers {
@@ -33,6 +34,7 @@ export interface HomeViewHandlers {
   onHeartAge?: (age: number) => void;
   onHeartMax?: (hrMax: number | null) => void;
   onHeartCues?: (enabled: boolean) => void;
+  onGpsToggle?: (enabled: boolean) => void;
 }
 
 export function renderHome(
@@ -76,6 +78,7 @@ export function renderHome(
         ログ
       </button>
     </div>
+    ${gpsBlock(model.gpsEnabled)}
     ${heartBlock(model.heart)}
     <p class="about-footer">
       <a href="https://github.com/my9edn1213/2jolab-run#built-with-grok" target="_blank" rel="noopener noreferrer">About / Built with Grok Bot + Grok Build</a>
@@ -100,9 +103,25 @@ export function renderHome(
     const text = (event.target as HTMLInputElement).value.trim();
     handlers.onHeartMax?.(text === "" ? null : Number(text));
   });
+  el.querySelector<HTMLInputElement>('[data-field="gps-enabled"]')?.addEventListener("change", (event) => {
+    handlers.onGpsToggle?.((event.target as HTMLInputElement).checked);
+  });
   el.querySelector<HTMLInputElement>('[data-field="hr-cues"]')?.addEventListener("change", (event) => {
     handlers.onHeartCues?.((event.target as HTMLInputElement).checked);
   });
+}
+
+function gpsBlock(enabled: boolean | undefined): string {
+  if (enabled === undefined) return "";
+  return `
+    <section class="heart-setup">
+      <h2>走行距離</h2>
+      <p class="muted">学習中にスマホのGPSで距離を測ります。位置情報を許可しなくても学習できます。</p>
+      <label class="field-check">
+        <input data-field="gps-enabled" type="checkbox" ${enabled ? "checked" : ""} />
+        GPSで距離を測る
+      </label>
+    </section>`;
 }
 
 function heartBlock(heart: HeartHomeState | undefined): string {

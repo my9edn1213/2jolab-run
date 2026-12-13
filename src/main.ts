@@ -20,6 +20,7 @@ import {
   practiceLogFilename,
   practiceLogToCsv,
   practiceLogToJson,
+  stampSessionDistance,
   stampSessionFitScore,
   summarizePracticeLog,
   type PracticeLogEntry,
@@ -37,7 +38,10 @@ import { fitScore, resolveHrMax } from "./heart/score";
 import { loadHeartSettings, saveHeartSettings, type HeartSettings } from "./heart/settings";
 import { smoothHeartRate, type TimedBpm } from "./heart/smooth";
 import { ZONE_LABEL, accuracyByBand, timeInZones, type HrZone } from "./heart/zones";
-import { mergeHeardIntoProgress, resolveStartQuestionId } from "./domain/progress";
+import { mergeHeardIntoProgress, resolveStartQuestionId, summarizeProgress } from "./domain/progress";
+import { formatDistance } from "./distance/distance";
+import { loadGpsEnabled, saveGpsEnabled } from "./distance/settings";
+import { createDistanceTracker, describeTracker } from "./distance/tracker";
 import {
   activateSession,
   createReadySession,
@@ -109,6 +113,7 @@ async function boot(): Promise<void> {
   const gradeCue = createGradeCue();
   const recognizer = createWebSpeechRecognizer();
   const cue = createListenCue();
+  const tracker = createDistanceTracker();
 
   let content: LearningContent | null = null;
   let progress: LearnerProgress | null = null;
@@ -142,6 +147,8 @@ async function boot(): Promise<void> {
   let smoothedBpm: number | null = null;
   let liveScore: number | null = null;
   let fitObservations: FitObservation[] = [];
+  let gpsEnabled = loadGpsEnabled();
+  let sessionGps = false;
 
   const audioUrls = () => (content ? content.items.map((q) => q.audioUrl) : []);
 
@@ -157,6 +164,7 @@ async function boot(): Promise<void> {
         preparing,
         error: homeError,
         heart: heartHomeState(),
+        gpsEnabled,
       },
       {
         onPrepareAudio: () => void prepareAudio(),
@@ -180,24 +188,69 @@ async function boot(): Promise<void> {
           heartSettings = { ...heartSettings, cuesEnabled: enabled };
           saveHeartSettings(heartSettings);
         },
+        onGpsToggle: (enabled) => {
+          gpsEnabled = enabled;
+          saveGpsEnabled(enabled);
+        },
         onOpenLog: () => {
           refreshLog();
           ui.show("log");
         },
-        onOpenProgress: () => {
-          renderProgress(
-            ui.mounts.progress,
-            {
-              message:
-                "累計進捗の詳細表示は次のユーザーストーリーで実装します。ホームの続き位置を参照してください。",
-            },
-            { onHome: () => ui.show("home") },
-          );
-          ui.show("progress");
-        },
+        onOpenProgress: () => void openProgress(),
       },
     );
   };
+
+  async function openProgress(): Promise<void> {
+    let error: string | null = null;
+    let list: LearningSession[] = [];
+    try {
+      list = content ? await sessions.listByContent(content.id) : [];
+      await reloadProgress();
+    } catch (err) {
+      error = err instanceof Error ? err.message : "進捗を読み込めませんでした";
+    }
+    renderProgress(
+      ui.mounts.progress,
+      { summary: summarizeProgress(list, progress, content), error },
+      {
+        onHome: () => {
+          refreshHome();
+          ui.show("home");
+        },
+        onStart: () => {
+          refreshHome();
+          ui.show("home");
+          void startSession();
+        },
+      },
+    );
+    ui.show("progress");
+  }
+
+  function distanceLine(): string {
+    if (!sessionGps) return "";
+    const result = tracker.getResult();
+    return describeTracker(
+      tracker.getState(),
+      result,
+      result.meters == null ? "" : formatDistance(result.meters),
+    );
+  }
+
+  /** The session with the distance measured so far. Unchanged when GPS is off. */
+  function withDistance(value: LearningSession): LearningSession {
+    if (!sessionGps) return value;
+    const result = tracker.getResult();
+    return { ...value, distanceMeters: result.meters, distanceStatus: result.status };
+  }
+
+  tracker.onChange(() => {
+    // Update the one line in place so the answer buttons are not redrawn on every fix.
+    const line = ui.mounts.session.querySelector('[data-role="distance"]');
+    if (line) line.textContent = distanceLine();
+    else if (session?.status === "active") refreshSession();
+  });
 
   const refreshSession = () => {
     renderSession(
@@ -209,6 +262,7 @@ async function boot(): Promise<void> {
         listening,
         message: sessionMessage,
         fit: currentFit(),
+        distanceText: distanceLine(),
       },
       {
         onPlay: () => void onPlay(),
@@ -497,6 +551,7 @@ async function boot(): Promise<void> {
 
   async function persistSession(): Promise<void> {
     if (!session) return;
+    session = withDistance(session);
     await sessions.save(session);
   }
 
@@ -517,6 +572,9 @@ async function boot(): Promise<void> {
     const cursor = resolveStartQuestionId(content, progress);
     const ready = createReadySession(newId(), content.id, new Date().toISOString(), cursor);
     session = activateSession(ready);
+    tracker.stop();
+    sessionGps = gpsEnabled;
+    if (sessionGps) tracker.start();
     currentQuestion = questionById(content, cursor);
     questionShownAt = Date.now();
     sessionStartedMs = questionShownAt;
@@ -747,9 +805,10 @@ async function boot(): Promise<void> {
     try {
       await markHeardCurrent();
       const target = currentTarget();
+      tracker.stop();
       const ended = endSession(
         {
-          ...session,
+          ...withDistance(session),
           heartSamples: sessionTrace,
           fitTargetBpm: target.targetBpm,
           fitTargetSource: target.source,
@@ -779,6 +838,8 @@ async function boot(): Promise<void> {
           ? null
           : Math.round(fitScores.reduce((sum, value) => sum + value, 0) / fitScores.length);
       stampSessionFitScore(ended.id, sessionFit, practiceStorage());
+      stampSessionDistance(ended.id, ended.distanceMeters, practiceStorage());
+      sessionGps = false;
       lastRawAnswers = saved;
       lastAnswers = answerRows(saved);
       lastEndedSession = ended;

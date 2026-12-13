@@ -15,6 +15,8 @@ export interface SessionViewModel {
   listening: boolean;
   message: string;
   fit?: FitReadout;
+  /** Distance status line. Empty when GPS is off. */
+  distanceText?: string;
 }
 
 export interface SessionViewHandlers {
@@ -42,6 +44,7 @@ export function renderSession(
     ${fitBlock(model.fit)}
     <p>いまの問題: <strong>${escapeHtml(label)}</strong></p>
     <div class="status-line">このセッションで聞いた問題: <span class="metric" style="font-size:1.25rem">${listened}</span></div>
+    ${model.distanceText ? `<div class="status-line" data-role="distance">${escapeHtml(model.distanceText)}</div>` : ""}
     <div class="${liveClass}" role="status">
       <span class="mic-dot" aria-hidden="true"></span>
       <span>${liveText}</span>

@@ -1,5 +1,6 @@
 import type { AnswerInputMethod, Choice, LearningSession } from "../../domain/types";
 import { summarizeScore } from "../../domain/grade";
+import { formatDistance } from "../../distance/distance";
 import { escapeHtml } from "../html";
 
 export interface ResultAnswerRow {
@@ -90,10 +91,13 @@ export function renderResult(
   handlers: ResultViewHandlers,
 ): void {
   const count = model.session?.listenedCount ?? 0;
+  const meters = model.session?.distanceMeters;
   const distance =
-    model.session?.distanceMeters == null
-      ? "未計測（位置情報は後続機能）"
-      : `${Math.round(model.session.distanceMeters)} m`;
+    meters == null
+      ? "未計測（位置情報を使えませんでした）"
+      : model.session?.distanceStatus === "partial"
+        ? `${formatDistance(meters)}（一部区間のみ）`
+        : formatDistance(meters);
   const score = summarizeScore(model.answers.map((answer) => answer.correct));
   const scoreHtml = score
     ? `<p>正解</p>
@@ -110,7 +114,7 @@ export function renderResult(
     ${scoreHtml}
     <p>このセッションで聞いた問題数</p>
     <div class="metric metric-small">${count}</div>
-    <div class="status-line" style="margin-top:1rem">距離: ${distance}</div>
+    <div class="status-line" style="margin-top:1rem">距離: ${escapeHtml(distance)}</div>
     ${heartSummaryHtml(model.heart)}
     <h2 style="margin-top:1.5rem">解答</h2>
     ${answerHtml}

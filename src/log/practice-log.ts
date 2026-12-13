@@ -18,6 +18,8 @@ export interface PracticeLogEntry {
   heartRateBpm: number | null;
   /** Filled when the session ends. Null until then, or when no heart rate was recorded. */
   sessionFitScore: number | null;
+  /** Filled when the session ends. Null or missing when the distance was not measured (older rows omit it). */
+  sessionDistanceMeters?: number | null;
 }
 
 export interface PracticeLogSummary {
@@ -38,6 +40,7 @@ const CSV_COLUMNS = [
   "responseTimeMs",
   "heartRateBpm",
   "sessionFitScore",
+  "sessionDistanceMeters",
 ] as const;
 
 function isChoice(value: unknown): value is Choice {
@@ -58,7 +61,8 @@ function isEntry(value: unknown): value is PracticeLogEntry {
     (row.correct === true || row.correct === false || row.correct == null) &&
     typeof row.responseTimeMs === "number" &&
     (row.heartRateBpm == null || typeof row.heartRateBpm === "number") &&
-    (row.sessionFitScore == null || typeof row.sessionFitScore === "number")
+    (row.sessionFitScore == null || typeof row.sessionFitScore === "number") &&
+    (row.sessionDistanceMeters == null || typeof row.sessionDistanceMeters === "number")
   );
 }
 
@@ -137,6 +141,25 @@ export function stampSessionFitScore(
   return writeRaw(storage, next);
 }
 
+/** Write the session distance (rounded to whole meters) onto every row from that session. */
+export function stampSessionDistance(
+  sessionId: string,
+  distanceMeters: number | null,
+  storage: Storage | null | undefined,
+): boolean {
+  if (!storage) return false;
+  const value = distanceMeters == null ? null : Math.round(distanceMeters);
+  const rows = readRaw(storage);
+  let changed = false;
+  const next = rows.map((row) => {
+    if (row.sessionId !== sessionId || (row.sessionDistanceMeters ?? null) === value) return row;
+    changed = true;
+    return { ...row, sessionDistanceMeters: value };
+  });
+  if (!changed) return true;
+  return writeRaw(storage, next);
+}
+
 export function summarizePracticeLog(entries: readonly PracticeLogEntry[]): PracticeLogSummary {
   const sessions = new Set(entries.map((row) => row.sessionId)).size;
   let graded = 0;
@@ -153,7 +176,7 @@ export function summarizePracticeLog(entries: readonly PracticeLogEntry[]): Prac
   };
 }
 
-function csvCell(value: string | number | boolean | null): string {
+function csvCell(value: string | number | boolean | null | undefined): string {
   if (value == null) return "";
   const text = String(value);
   if (/[",\n\r]/.test(text)) return `"${text.replace(/"/g, '""')}"`;

@@ -88,4 +88,22 @@ describe("renderResult", () => {
     expect(el.innerHTML).not.toContain("あなたの解答 B · 正解");
     expect(el.innerHTML).not.toContain("%");
   });
+
+  it("shows the measured distance next to the questions heard", () => {
+    const measured = { ...session, distanceMeters: 1234, distanceStatus: "measured" as const };
+    const el = mount();
+    renderResult(el, { session: measured, answers: [] }, { onHome() {}, onResume() {} });
+    expect(el.innerHTML).toContain("距離: 1.23 km");
+
+    const partial = { ...session, distanceMeters: 640, distanceStatus: "partial" as const };
+    renderResult(el, { session: partial, answers: [] }, { onHome() {}, onResume() {} });
+    expect(el.innerHTML).toContain("640 m（一部区間のみ）");
+  });
+
+  it("says the distance was not measured when location was unavailable", () => {
+    const el = mount();
+    renderResult(el, { session, answers: [] }, { onHome() {}, onResume() {} });
+    expect(el.innerHTML).toContain("未計測");
+    expect(el.innerHTML).toContain("このセッションで聞いた問題数");
+  });
 });

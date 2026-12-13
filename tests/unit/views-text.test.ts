@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { LearningContent } from "../../src/domain/types";
 import { renderHome } from "../../src/app/views/home";
 import { renderProgress } from "../../src/app/views/progress";
+import { summarizeProgress } from "../../src/domain/progress";
 
 function mount(): HTMLElement {
   return {
@@ -76,9 +77,16 @@ describe("home and progress text", () => {
     expect(el.innerHTML).toContain("About / Built with Grok Bot + Grok Build");
   });
 
-  it("escapes the progress placeholder message", () => {
+  it("escapes a progress error before inserting it", () => {
     const el = mount();
-    renderProgress(el, { message: `next <story>` }, { onHome() {} });
+    renderProgress(
+      el,
+      {
+        summary: summarizeProgress([], null, content),
+        error: `next <story>`,
+      },
+      { onHome() {} },
+    );
     expect(el.innerHTML).toContain("next &lt;story&gt;");
     expect(el.innerHTML).not.toContain("<story>");
   });
