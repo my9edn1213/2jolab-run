@@ -3,7 +3,7 @@ import { createAppUI } from "./app/ui";
 import { renderHome } from "./app/views/home";
 import { renderLog } from "./app/views/log";
 import { renderProgress } from "./app/views/progress";
-import { renderResult, type ResultAnswerRow } from "./app/views/result";
+import { renderResult, type ResultAnswerRow, type ResultReviewRow } from "./app/views/result";
 import { paintFit, renderSession, type FitReadout } from "./app/views/session";
 import type { HeartResultSummary } from "./app/views/result";
 import { shouldAutoplayAfter } from "./audio/advance";
@@ -11,6 +11,17 @@ import { createAudioCache } from "./audio/cache";
 import { createGradeCue } from "./audio/grade-cue";
 import { createAudioPlayer } from "./audio/player";
 import { loadLearningContent } from "./content/load";
+import {
+  ALL_PACKS,
+  isKnownPack,
+  listPacks,
+  loadSelectedPack,
+  packLabel,
+  resolvePlaylistStart,
+  saveSelectedPack,
+  selectPack,
+} from "./content/packs";
+import { buildReview } from "./domain/review";
 import { gradeAnswer } from "./domain/grade";
 import {
   appendPracticeLog,
@@ -38,7 +49,7 @@ import { fitScore, resolveHrMax } from "./heart/score";
 import { loadHeartSettings, saveHeartSettings, type HeartSettings } from "./heart/settings";
 import { smoothHeartRate, type TimedBpm } from "./heart/smooth";
 import { ZONE_LABEL, accuracyByBand, timeInZones, type HrZone } from "./heart/zones";
-import { mergeHeardIntoProgress, resolveStartQuestionId, summarizeProgress } from "./domain/progress";
+import { mergeHeardIntoProgress, summarizeProgress } from "./domain/progress";
 import { formatDistance } from "./distance/distance";
 import { loadGpsEnabled, saveGpsEnabled } from "./distance/settings";
 import { createDistanceTracker, describeTracker } from "./distance/tracker";
@@ -121,6 +132,8 @@ async function boot(): Promise<void> {
   let currentQuestion: Question | null = null;
   let lastEndedSession: LearningSession | null = null;
   let lastAnswers: ResultAnswerRow[] = [];
+  let lastReview: ResultReviewRow[] = [];
+  let packId = loadSelectedPack(practiceStorage());
   let lastRawAnswers: QuestionAnswer[] = [];
   let preparing = false;
   let cacheReady = false;
@@ -150,14 +163,27 @@ async function boot(): Promise<void> {
   let gpsEnabled = loadGpsEnabled();
   let sessionGps = false;
 
-  const audioUrls = () => (content ? content.items.map((q) => q.audioUrl) : []);
+  /** The questions to play: the chosen pack, or every pack in order. */
+  const playlist = (): LearningContent | null => (content ? selectPack(content, packId) : null);
+  const audioUrls = () => playlist()?.items.map((q) => q.audioUrl) ?? [];
+  const packChoices = () =>
+    content
+      ? {
+          selected: isKnownPack(content, packId) ? packId : ALL_PACKS,
+          options: [
+            { id: ALL_PACKS, label: packLabel(content, ALL_PACKS) },
+            ...listPacks(content).map((pack) => ({ id: pack.id, label: packLabel(content!, pack.id) })),
+          ],
+        }
+      : undefined;
 
   const refreshHome = () => {
     renderHome(
       ui.mounts.home,
       {
-        content,
+        content: playlist(),
         progress,
+        packs: packChoices(),
         cacheReady,
         cacheProgress,
         cacheMessage,
@@ -187,6 +213,16 @@ async function boot(): Promise<void> {
         onHeartCues: (enabled) => {
           heartSettings = { ...heartSettings, cuesEnabled: enabled };
           saveHeartSettings(heartSettings);
+        },
+        onPackChange: (next) => {
+          packId = next;
+          saveSelectedPack(practiceStorage(), next);
+          homeError = null;
+          cacheMessage = "";
+          void updateCacheStatus().then(() => {
+            if (!cacheReady) cacheMessage = "このパックの音声を用意してから学習を開始してください。";
+            refreshHome();
+          });
         },
         onGpsToggle: (enabled) => {
           gpsEnabled = enabled;
@@ -296,6 +332,7 @@ async function boot(): Promise<void> {
       {
         session: lastEndedSession,
         answers: lastAnswers,
+        review: lastReview,
         heart: heartResult(lastEndedSession, lastRawAnswers),
       },
       {
@@ -359,6 +396,22 @@ async function boot(): Promise<void> {
         transcript: question?.transcript ?? null,
         inputMethod: answer.inputMethod,
         answeredAt: answer.answeredAt,
+        choices: question?.choices ?? null,
+      };
+    });
+  }
+
+  function reviewRows(heardQuestionIds: string[], saved: QuestionAnswer[]): ResultReviewRow[] {
+    return buildReview(heardQuestionIds, saved, content).map((entry) => {
+      if (entry.answer) {
+        return { kind: "answer" as const, ...answerRows([entry.answer])[0]! };
+      }
+      return {
+        kind: "skip" as const,
+        label: entry.question?.promptLabel || entry.questionId,
+        transcript: entry.question?.transcript ?? null,
+        choices: entry.question?.choices ?? null,
+        correctChoice: entry.question?.correctChoice ?? null,
       };
     });
   }
@@ -569,7 +622,7 @@ async function boot(): Promise<void> {
     micDenied = false;
     voiceSupported = recognizer.isSupported();
     await reloadProgress();
-    const cursor = resolveStartQuestionId(content, progress);
+    const cursor = resolvePlaylistStart(playlist()!, progress);
     const ready = createReadySession(newId(), content.id, new Date().toISOString(), cursor);
     session = activateSession(ready);
     tracker.stop();
@@ -595,7 +648,7 @@ async function boot(): Promise<void> {
   async function markHeardCurrent(): Promise<void> {
     if (!session || !content || !currentQuestion) return;
     if (session.heardQuestionIds.includes(currentQuestion.id)) return;
-    const nextCursor = nextAfter(content, currentQuestion.id);
+    const nextCursor = nextAfter(playlist()!, currentQuestion.id);
     session = recordHeardQuestion(session, currentQuestion.id, nextCursor);
     await persistSession();
   }
@@ -604,7 +657,7 @@ async function boot(): Promise<void> {
     if (!content || !currentQuestion || !session) return;
     player.pause();
     await markHeardCurrent();
-    const nextId = nextAfter(content, currentQuestion.id);
+    const nextId = nextAfter(playlist()!, currentQuestion.id);
     currentQuestion = questionById(content, nextId);
     questionShownAt = Date.now();
     session = {
@@ -822,7 +875,7 @@ async function boot(): Promise<void> {
         progress,
         content.id,
         ended.heardQuestionIds,
-        sortedQuestions(content),
+        sortedQuestions(playlist()!),
         new Date().toISOString(),
       );
       await progressRepo.save(updated);
@@ -842,6 +895,7 @@ async function boot(): Promise<void> {
       sessionGps = false;
       lastRawAnswers = saved;
       lastAnswers = answerRows(saved);
+      lastReview = reviewRows(ended.heardQuestionIds, saved);
       lastEndedSession = ended;
       session = null;
       currentQuestion = null;

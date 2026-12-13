@@ -55,6 +55,12 @@ I added GPS distance. While a session runs, the app watches the phone's position
 
 I also filled in the 進捗 screen. It shows total distance, questions heard, and how much of the Part 2 sample is done. Sessions with no measured distance count toward questions heard but not toward distance. With no sessions yet, it offers to start the first one. The app shell cache is `app-shell-v9`.
 
+## 2026-12-13 — Transcripts for every question and two new packs
+
+I made the result screen list every question I heard in the session, in order, including the ones I skipped. Each one shows the English question and the three spoken responses. A skip is labeled スキップ, says which choice was correct, and is not graded, so the score only counts answers. If I hear nothing, the result still says so and offers to start again. There are no explanations.
+
+I also added two original Part 2 packs: Office (10 items) and Daily & Travel (10 items), with WH-questions, yes/no and tag questions, choice questions, suggestions, and indirect answers. I wrote `scripts/generate-audio-edge.py` to speak each item straight from the manifest with two en-US neural voices (question, then A, B, C), so the audio always matches the transcript and choices. The new files are MP3, about 20 seconds and 120 KB each. The first five items keep their WAV audio and ids, so answers saved against them still load. 問題パック on the home screen plays one pack or all of them in order; 進捗 shows completion per pack. The app shell cache is `app-shell-v10`.
+
 ## Roadmap
 
 Still open in [`tasks.md`](../specs/001-run-toeic-listening/tasks.md). None of these block a listening session.
@@ -65,6 +71,6 @@ GPS distance and progress totals shipped in v0.6.1 (see above).
 
 ### US4 — Transcript and answer key
 
-The result screen now shows the score, your choice, the correct choice, and the question text for each saved answer. A short tone plays as soon as you answer. Skips are not graded. Sessions saved before the key existed still open: the grade is computed from the current manifest, and a question with no key is listed as ungraded. There is still no explanation text.
+The result screen now shows the score, your choice, the correct choice, and the question text for each saved answer. A short tone plays as soon as you answer. Skips are not graded. Sessions saved before the key existed still open: the grade is computed from the current manifest, and a question with no key is listed as ungraded. Since v0.7.0 skipped questions are listed too. There is still no explanation text.
 
 Manual checks V1–V8 in [`quickstart.md`](../specs/001-run-toeic-listening/quickstart.md) are still a phone pass, not an automated suite.

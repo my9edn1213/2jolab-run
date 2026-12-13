@@ -1,5 +1,5 @@
 import type { LearningContent, LearnerProgress } from "../../domain/types";
-import { resolveStartQuestionId } from "../../domain/progress";
+import { resolvePlaylistStart } from "../../content/packs";
 import { escapeHtml } from "../html";
 
 export interface HeartHomeState {
@@ -22,6 +22,8 @@ export interface HomeViewModel {
   error: string | null;
   heart?: HeartHomeState;
   gpsEnabled?: boolean;
+  /** Pack choices. The content above is already the chosen playlist. */
+  packs?: { options: { id: string; label: string }[]; selected: string };
 }
 
 export interface HomeViewHandlers {
@@ -35,6 +37,7 @@ export interface HomeViewHandlers {
   onHeartMax?: (hrMax: number | null) => void;
   onHeartCues?: (enabled: boolean) => void;
   onGpsToggle?: (enabled: boolean) => void;
+  onPackChange?: (packId: string) => void;
 }
 
 export function renderHome(
@@ -44,9 +47,10 @@ export function renderHome(
 ): void {
   const title = model.content?.title ?? "読み込み中…";
   const nextId = model.content
-    ? resolveStartQuestionId(model.content, model.progress)
+    ? resolvePlaylistStart(model.content, model.progress)
     : null;
-  const completed = model.progress?.completedQuestionIds.length ?? 0;
+  const playlistIds = new Set(model.content?.items.map((item) => item.id) ?? []);
+  const completed = (model.progress?.completedQuestionIds ?? []).filter((id) => playlistIds.has(id)).length;
   const total = model.content?.items.length ?? 0;
   const canStart = Boolean(model.content) && model.cacheReady && !model.preparing;
 
@@ -55,6 +59,7 @@ export function renderHome(
     <h1>走りながらリスニング</h1>
     <p>${escapeHtml(title)}</p>
     <p class="muted">問題の音声が終わると、エー／ビー／シーで答えられます。画面のボタンでも答えられます。</p>
+    ${packBlock(model.packs)}
     <div class="status-line">
       続き位置: ${escapeHtml(nextId ?? "—")} / 進捗 ${completed}/${total}
     </div>
@@ -103,12 +108,30 @@ export function renderHome(
     const text = (event.target as HTMLInputElement).value.trim();
     handlers.onHeartMax?.(text === "" ? null : Number(text));
   });
+  el.querySelector<HTMLSelectElement>('[data-field="pack"]')?.addEventListener("change", (event) => {
+    handlers.onPackChange?.((event.target as HTMLSelectElement).value);
+  });
   el.querySelector<HTMLInputElement>('[data-field="gps-enabled"]')?.addEventListener("change", (event) => {
     handlers.onGpsToggle?.((event.target as HTMLInputElement).checked);
   });
   el.querySelector<HTMLInputElement>('[data-field="hr-cues"]')?.addEventListener("change", (event) => {
     handlers.onHeartCues?.((event.target as HTMLInputElement).checked);
   });
+}
+
+function packBlock(packs: HomeViewModel["packs"]): string {
+  if (!packs || packs.options.length < 2) return "";
+  const options = packs.options
+    .map(
+      (option) =>
+        `<option value="${escapeHtml(option.id)}" ${option.id === packs.selected ? "selected" : ""}>${escapeHtml(option.label)}</option>`,
+    )
+    .join("");
+  return `
+    <label class="field-label">問題パック
+      <select data-field="pack">${options}</select>
+    </label>
+    <p class="muted">「すべて」は最初の5問のあとに新しいパックが続きます。パックを変えたら音声を用意し直してください。</p>`;
 }
 
 function gpsBlock(enabled: boolean | undefined): string {

@@ -20,9 +20,11 @@ TOEIC Listening Part 2 practice you can do on a run. Audio plays through the pho
 | Offline PWA | Cache the audio before you start. Add it to the home screen. No account. |
 | Practice log | I keep each answer on the phone. From ログ I can export JSON or CSV, or clear the log. |
 | GPS distance | The phone's GPS measures how far I ran during a session. Noisy readings and jumps are dropped. If location is off, practice works the same and the distance stays unmeasured. |
-| Progress totals | 進捗 shows total distance, questions heard, and how much of the sample I have finished. Sessions without a measured distance are left out of the distance total. |
+| Progress totals | 進捗 shows total distance, questions heard, and how much of each pack I have finished. Sessions without a measured distance are left out of the distance total. |
+| Review every question | The result lists every question I heard, skips included, with the English question and the three responses. A skip is shown as スキップ and is not graded. |
+| Question packs | Three original packs: Sample (5), Office (10), and Daily & Travel (10). 問題パック on the home screen plays one pack, or all of them in order. |
 
-Five original Part 2 items, synthesized en-US speech. Not official TOEIC material. The next session resumes where you left off.
+25 original Part 2 items, synthesized en-US speech. Not official TOEIC material. The next session resumes where you left off.
 
 ## Screenshots
 
@@ -42,7 +44,7 @@ An earlier result screen, before grading: [result-answers.png](docs/screenshots/
 4. The first time, Chrome asks for location so the app can measure distance. You can say no, or turn off **GPSで距離を測る** on the home screen. Practice works either way.
 5. Press play. When the question ends, answer by voice or with A / B / C. You will hear a short tone for right or wrong.
 5. Optional: on the home screen, **心拍を接続** for a heart-rate monitor (Garmin broadcast, Xiaomi sharing, or a chest strap). A Japanese pace line can play between questions.
-6. End the session to see the score. Web Speech may send audio to Google; the session screen says so.
+6. End the session to see the score and every question you heard, including skips. Web Speech may send audio to Google; the session screen says so.
 7. Open **ログ** for a count of sessions, answers, and accuracy. **Export JSON** and **Export CSV** download `2jolab-run-log-YYYYMMDD-HHMM`. CSV is UTF-8 with a BOM. **Clear log** asks before deleting. The log stays on the phone, including offline, and keeps the newest 5,000 answers.
 
 ## Tech stack
@@ -95,4 +97,5 @@ Tracked in the [open issues](https://github.com/my9edn1213/2jolab-run/issues).
 | --- | --- |
 | GPS distance (US2) | Done in v0.6.1. Uses `watchPosition`, saved on the session and as a column in the log export. |
 | Progress totals (US3) | Done in v0.6.1. Total distance, questions heard, and sample completion. |
-| Answer key and transcript | On the result screen for answers you gave. Skips are not graded. No explanations. |
+| Transcript of every question (US4) | Done in v0.7.0. Answered and skipped questions are listed. Skips are not graded. No explanations. |
+| More Part 2 packs | Done in v0.7.0. Office and Daily & Travel, 20 new items with audio made by `scripts/generate-audio-edge.py`. |

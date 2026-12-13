@@ -12,7 +12,21 @@ export interface ResultAnswerRow {
   transcript: string | null;
   inputMethod: AnswerInputMethod;
   answeredAt: string;
+  /** The three spoken responses, when the question is still in the content. */
+  choices?: Record<Choice, string> | null;
 }
+
+/** A question that was heard but skipped. It is not graded. */
+export interface ResultSkipRow {
+  label: string;
+  transcript: string | null;
+  choices: Record<Choice, string> | null;
+  correctChoice: Choice | null;
+}
+
+export type ResultReviewRow =
+  | ({ kind: "answer" } & ResultAnswerRow)
+  | ({ kind: "skip" } & ResultSkipRow);
 
 export interface HeartBandRow {
   label: string;
@@ -35,6 +49,8 @@ export interface HeartResultSummary {
 export interface ResultViewModel {
   session: LearningSession | null;
   answers: ResultAnswerRow[];
+  /** Every question heard, skips included, in the order heard. */
+  review?: ResultReviewRow[];
   heart?: HeartResultSummary | null;
 }
 
@@ -55,6 +71,35 @@ function formatTime(iso: string): string {
     minute: "2-digit",
     second: "2-digit",
   }).format(date);
+}
+
+function choicesHtml(choices: Record<Choice, string> | null | undefined): string {
+  if (!choices) return "";
+  const keys: Choice[] = ["A", "B", "C"];
+  return `<ol class="answer-choices">${keys
+    .map((key) => `<li><span class="choice-key">${key}</span> ${escapeHtml(choices[key])}</li>`)
+    .join("")}</ol>`;
+}
+
+function skipBlock(skip: ResultSkipRow): string {
+  const transcript = skip.transcript
+    ? `<p class="answer-transcript">${escapeHtml(skip.transcript)}</p>`
+    : "";
+  const key = skip.correctChoice ? ` · 正解 ${escapeHtml(skip.correctChoice)}` : "";
+  return `
+    <li class="answer-row is-skipped">
+      <div class="answer-head">
+        <span>${escapeHtml(skip.label)}</span>
+        <span class="answer-mark">スキップ</span>
+      </div>
+      <p class="answer-compare">解答なし（採点しません）${key}</p>
+      ${transcript}
+      ${choicesHtml(skip.choices)}
+    </li>`;
+}
+
+function reviewBlock(row: ResultReviewRow): string {
+  return row.kind === "skip" ? skipBlock(row) : answerBlock(row);
 }
 
 function answerBlock(answer: ResultAnswerRow): string {
@@ -81,6 +126,7 @@ function answerBlock(answer: ResultAnswerRow): string {
       </div>
       <p class="answer-compare">${comparison}</p>
       ${transcript}
+      ${choicesHtml(answer.choices)}
       <p class="muted answer-meta">${escapeHtml(methodLabel(answer.inputMethod))} · ${escapeHtml(formatTime(answer.answeredAt))}</p>
     </li>`;
 }
@@ -104,8 +150,14 @@ export function renderResult(
     <div class="metric">${score.correct}/${score.graded}</div>
     <p class="muted">${score.percentage}%</p>`
     : "";
-  const answerHtml =
-    model.answers.length === 0
+  const review = model.review;
+  const skipCount = review ? review.filter((row) => row.kind === "skip").length : 0;
+  const answerHtml = review
+    ? review.length === 0
+      ? `<p class="muted">このセッションで聞いた問題はまだありません。「続きから再開」でもう一度始められます。</p>`
+      : `<p class="muted">解答 ${review.length - skipCount}問 · スキップ ${skipCount}問（スキップは採点しません）</p>
+         <ul class="answer-list">${review.map(reviewBlock).join("")}</ul>`
+    : model.answers.length === 0
       ? `<p class="muted">このセッションの解答はまだありません。</p>`
       : `<ul class="answer-list">${model.answers.map(answerBlock).join("")}</ul>`;
 
@@ -116,7 +168,7 @@ export function renderResult(
     <div class="metric metric-small">${count}</div>
     <div class="status-line" style="margin-top:1rem">距離: ${escapeHtml(distance)}</div>
     ${heartSummaryHtml(model.heart)}
-    <h2 style="margin-top:1.5rem">解答</h2>
+    <h2 style="margin-top:1.5rem">${review ? "聞いた問題" : "解答"}</h2>
     ${answerHtml}
     <div class="stack" style="margin-top:1.5rem">
       <button type="button" class="btn btn-primary" data-action="resume">続きから再開</button>

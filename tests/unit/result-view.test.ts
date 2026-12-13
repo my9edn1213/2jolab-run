@@ -106,4 +106,74 @@ describe("renderResult", () => {
     expect(el.innerHTML).toContain("未計測");
     expect(el.innerHTML).toContain("このセッションで聞いた問題数");
   });
+
+  it("lists skipped questions with their transcript and choices, without grading them", () => {
+    const el = mount();
+    renderResult(
+      el,
+      {
+        session,
+        answers: [row({ label: "Q1", choice: "A" })],
+        review: [
+          { kind: "answer", ...row({ label: "Q1", choice: "A", choices: { A: "Two blocks.", B: "Yes.", C: "Noon." } }) },
+          {
+            kind: "skip",
+            label: "Q2",
+            transcript: "Would you mind closing the window?",
+            choices: { A: "Nice day.", B: "No, not at all.", C: "The invoice." },
+            correctChoice: "B",
+          },
+        ],
+      },
+      { onHome() {}, onResume() {} },
+    );
+    expect(el.innerHTML).toContain("聞いた問題");
+    expect(el.innerHTML).toContain("スキップ");
+    expect(el.innerHTML).toContain("解答なし（採点しません） · 正解 B");
+    expect(el.innerHTML).toContain("Would you mind closing the window?");
+    expect(el.innerHTML).toContain("No, not at all.");
+    expect(el.innerHTML).toContain("Two blocks.");
+    expect(el.innerHTML).toContain("解答 1問 · スキップ 1問");
+    // The skip is not graded: the score stays 1 of 1.
+    expect(el.innerHTML).toContain("1/1");
+    expect(el.innerHTML).toContain("100%");
+  });
+
+  it("scores nothing when every heard question was skipped", () => {
+    const el = mount();
+    renderResult(
+      el,
+      {
+        session,
+        answers: [],
+        review: [{ kind: "skip", label: "Q1", transcript: "Where?", choices: null, correctChoice: null }],
+      },
+      { onHome() {}, onResume() {} },
+    );
+    expect(el.innerHTML).toContain("スキップ");
+    expect(el.innerHTML).not.toContain("%");
+    expect(el.innerHTML).not.toContain("不正解");
+  });
+
+  it("shows an empty state and a way to start again when nothing was heard", () => {
+    const el = mount();
+    renderResult(el, { session: { ...session, heardQuestionIds: [], listenedCount: 0 }, answers: [], review: [] }, {
+      onHome() {},
+      onResume() {},
+    });
+    expect(el.innerHTML).toContain("このセッションで聞いた問題はまだありません。");
+    expect(el.innerHTML).toContain('data-action="resume"');
+  });
+
+  it("adds no answer explanations", () => {
+    const el = mount();
+    renderResult(
+      el,
+      { session, answers: [], review: [{ kind: "skip", label: "Q1", transcript: "Where?", choices, correctChoice: "A" }] },
+      { onHome() {}, onResume() {} },
+    );
+    expect(el.innerHTML).not.toContain("解説");
+  });
 });
+
+const choices = { A: "one", B: "two", C: "three" };
