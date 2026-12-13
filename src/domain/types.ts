@@ -49,6 +49,9 @@ export interface ProgressSummary {
   totalQuestionCount: number;
   completionRatio: number;
   hasAnySession: boolean;
+  sessionCount: number;
+  /** Sessions that have a measured distance. */
+  measuredSessionCount: number;
 }
 
 /** Part 2 response choice. Voice and buttons share this set. */

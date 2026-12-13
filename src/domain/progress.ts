@@ -1,4 +1,10 @@
-import type { LearnerProgress, LearningContent, Question } from "./types";
+import type {
+  LearnerProgress,
+  LearningContent,
+  LearningSession,
+  ProgressSummary,
+  Question,
+} from "./types";
 
 export function mergeHeardIntoProgress(
   progress: LearnerProgress | null,
@@ -52,4 +58,36 @@ export function resolveStartQuestionId(
   }
   const sorted = [...content.items].sort((a, b) => a.order - b.order);
   return sorted[0]!.id;
+}
+
+/**
+ * Totals across finished sessions. Sessions with no measured distance count toward
+ * questions heard but add nothing to the distance.
+ */
+export function summarizeProgress(
+  sessions: readonly LearningSession[],
+  progress: LearnerProgress | null,
+  content: LearningContent | null,
+): ProgressSummary {
+  const finished = sessions.filter((session) => session.status === "ended");
+  let totalDistanceMeters = 0;
+  let totalListenedCount = 0;
+  let measuredSessionCount = 0;
+  for (const session of finished) {
+    totalListenedCount += session.listenedCount;
+    if (session.distanceMeters != null && Number.isFinite(session.distanceMeters)) {
+      totalDistanceMeters += session.distanceMeters;
+      measuredSessionCount += 1;
+    }
+  }
+  const ids = new Set(content?.items.map((item) => item.id) ?? []);
+  const done = new Set((progress?.completedQuestionIds ?? []).filter((id) => ids.has(id)));
+  return {
+    totalDistanceMeters,
+    totalListenedCount,
+    sessionCount: finished.length,
+    measuredSessionCount,
+    hasAnySession: finished.length > 0,
+    ...completionRatioInputs(done.size, ids.size),
+  };
 }

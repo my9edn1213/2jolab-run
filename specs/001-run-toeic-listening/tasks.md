@@ -111,14 +111,14 @@
 
 ### Tests for User Story 2
 
-- [ ] T028 [P] [US2] Unit tests for `haversineMeters` / `accumulateDistance` (known pairs, accuracy filter, empty/single point → unavailable, partial) in `tests/unit/distance.test.ts` per `contracts/geolocation-distance-api.md`
+- [x] T028 [P] [US2] Unit tests for `haversineMeters` / `accumulateDistance` (known pairs, accuracy filter, empty/single point → unavailable, partial) in `tests/unit/distance.test.ts` per `contracts/geolocation-distance-api.md`
 
 ### Implementation for User Story 2
 
-- [ ] T029 [P] [US2] Implement pure distance functions in `src/domain/distance.ts` per `contracts/geolocation-distance-api.md`
-- [ ] T030 [US2] Implement `DistanceTracker` (`start` / `stop` / `getResult`) wrapping `watchPosition` in `src/geo/tracker.ts` per `contracts/geolocation-distance-api.md`; on denial set data-model.md `LearningSession.distanceMeters` to `null` and `LearningSession.distanceStatus` to `"unavailable"`
-- [ ] T031 [US2] Integrate tracker lifecycle into session start/end in `src/app/views/session.ts` and persist `distanceMeters` / `distanceStatus` via `src/storage/idb.ts` for data-model.md `LearningSession.distanceMeters` and `LearningSession.distanceStatus` (`"measured" | "partial" | "unavailable"`)
-- [ ] T032 [US2] Show session distance alongside listened count on result view in `src/app/views/result.ts` (FR-008); keep learning usable when status is unavailable (FR-007)
+- [x] T029 [P] [US2] Implement pure distance functions in `src/domain/distance.ts` per `contracts/geolocation-distance-api.md`
+- [x] T030 [US2] Implement `DistanceTracker` (`start` / `stop` / `getResult`) wrapping `watchPosition` in `src/geo/tracker.ts` per `contracts/geolocation-distance-api.md`; on denial set data-model.md `LearningSession.distanceMeters` to `null` and `LearningSession.distanceStatus` to `"unavailable"`
+- [x] T031 [US2] Integrate tracker lifecycle into session start/end in `src/app/views/session.ts` and persist `distanceMeters` / `distanceStatus` via `src/storage/idb.ts` for data-model.md `LearningSession.distanceMeters` and `LearningSession.distanceStatus` (`"measured" | "partial" | "unavailable"`)
+- [x] T032 [US2] Show session distance alongside listened count on result view in `src/app/views/result.ts` (FR-008); keep learning usable when status is unavailable (FR-007)
 
 **Checkpoint**: User Stories 1 AND 2 both work independently (GPS optional)
 
@@ -132,13 +132,13 @@
 
 ### Tests for User Story 3
 
-- [ ] T033 [P] [US3] Unit tests for `ProgressSummary` derivation (sum distances ignoring null, sum listenedCount, completionRatio, hasAnySession) in `tests/unit/progress-summary.test.ts` for data-model.md `ProgressSummary.totalDistanceMeters`, `ProgressSummary.totalListenedCount`, `ProgressSummary.uniqueCompletedCount`, `ProgressSummary.totalQuestionCount`, `ProgressSummary.completionRatio`, `ProgressSummary.hasAnySession`
+- [x] T033 [P] [US3] Unit tests for `ProgressSummary` derivation (sum distances ignoring null, sum listenedCount, completionRatio, hasAnySession) in `tests/unit/progress-summary.test.ts` for data-model.md `ProgressSummary.totalDistanceMeters`, `ProgressSummary.totalListenedCount`, `ProgressSummary.uniqueCompletedCount`, `ProgressSummary.totalQuestionCount`, `ProgressSummary.completionRatio`, `ProgressSummary.hasAnySession`
 
 ### Implementation for User Story 3
 
-- [ ] T034 [US3] Extend `src/domain/progress.ts` with `buildProgressSummary(sessions, learnerProgress, content)` implementing data-model.md ProgressSummary aggregation rules
-- [ ] T035 [US3] Implement progress view listing totals, completion ratio, and empty-state CTA in `src/app/views/progress.ts` using `src/storage/idb.ts` `listByContent` / `get`
-- [ ] T036 [US3] Add navigation to/from progress in `src/app/ui.ts` and home entry points in `src/app/views/home.ts`
+- [x] T034 [US3] Extend `src/domain/progress.ts` with `buildProgressSummary(sessions, learnerProgress, content)` implementing data-model.md ProgressSummary aggregation rules
+- [x] T035 [US3] Implement progress view listing totals, completion ratio, and empty-state CTA in `src/app/views/progress.ts` using `src/storage/idb.ts` `listByContent` / `get`
+- [x] T036 [US3] Add navigation to/from progress in `src/app/ui.ts` and home entry points in `src/app/views/home.ts`
 
 **Checkpoint**: Progress visualization works with stored sessions only (no new GPS dependency)
 

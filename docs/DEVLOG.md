@@ -49,17 +49,19 @@ Grok Build cloud agent, still orchestrated by Grok Bot.
 
 I added a practice log on the phone. Each answer is stored locally, and when a session ends I write that session's fit score onto those rows. From ログ I can export JSON or CSV, or clear the log after a confirm. The app shell cache is `app-shell-v8`.
 
+## 2026-12-13 — GPS distance and progress totals
+
+I added GPS distance. While a session runs, the app watches the phone's position and adds up the distance. Readings less accurate than 30 m are dropped, and so is any reading that would mean moving faster than 12 m/s. The result screen shows the distance next to the questions heard, and the session distance is also a column in the log export. If location is denied or missing, listening, answering, and grading work the same and the distance stays 未計測. The home screen has a switch to turn GPS off.
+
+I also filled in the 進捗 screen. It shows total distance, questions heard, and how much of the Part 2 sample is done. Sessions with no measured distance count toward questions heard but not toward distance. With no sessions yet, it offers to start the first one. The app shell cache is `app-shell-v9`.
+
 ## Roadmap
 
 Still open in [`tasks.md`](../specs/001-run-toeic-listening/tasks.md). None of these block a listening session.
 
-### US2 — GPS distance (P2)
+### US2 and US3 — done
 
-Tasks T028–T032. Haversine distance from `watchPosition`, stored on the session, shown next to the listened count. If location is denied, distance stays unmeasured and listening still works. The result screen already reserves that line: 「未計測（位置情報は後続機能）」. Wearables and Gadgetbridge are out of scope.
-
-### US3 — Progress totals (P3)
-
-Tasks T033–T036. A `ProgressSummary` over stored sessions: total distance (ignoring null), total questions heard, and how far the Part 2 sample has been completed. The progress screen should show an empty state that leads into the first session. Today it only says the detail view is later.
+GPS distance and progress totals shipped in v0.6.1 (see above).
 
 ### US4 — Transcript and answer key
 

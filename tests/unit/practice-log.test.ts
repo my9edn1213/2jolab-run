@@ -7,6 +7,7 @@ import {
   loadPracticeLog,
   practiceLogFilename,
   practiceLogToCsv,
+  stampSessionDistance,
   stampSessionFitScore,
   summarizePracticeLog,
   type PracticeLogEntry,
@@ -113,6 +114,21 @@ describe("practice log storage", () => {
     const rows = loadPracticeLog(storage);
     expect(rows.find((row) => row.sessionId === "s1")?.sessionFitScore).toBe(82);
     expect(rows.find((row) => row.sessionId === "s2")?.sessionFitScore).toBeNull();
+  });
+
+  it("stamps the session distance and leaves older rows readable", () => {
+    const storage = memory();
+    appendPracticeLog(entry({ sessionId: "s1" }), storage);
+    appendPracticeLog(entry({ sessionId: "s2", questionId: "other" }), storage);
+    expect(stampSessionDistance("s1", 1234.6, storage)).toBe(true);
+    const rows = loadPracticeLog(storage);
+    expect(rows.find((row) => row.sessionId === "s1")?.sessionDistanceMeters).toBe(1235);
+    expect(rows.find((row) => row.sessionId === "s2")?.sessionDistanceMeters).toBeUndefined();
+    const csv = practiceLogToCsv(rows);
+    expect(csv).toContain("sessionFitScore,sessionDistanceMeters");
+    expect(csv).toContain(",1235");
+    expect(stampSessionDistance("s1", null, storage)).toBe(true);
+    expect(loadPracticeLog(storage)[0]?.sessionDistanceMeters).toBeNull();
   });
 
   it("clears the log", () => {
