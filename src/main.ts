@@ -10,6 +10,9 @@ import { shouldAutoplayAfter } from "./audio/advance";
 import { createAudioCache } from "./audio/cache";
 import { createGradeCue } from "./audio/grade-cue";
 import { createAudioPlayer } from "./audio/player";
+import { createMediaControls, describeQuestionMedia } from "./audio/media-session";
+import { loadPlaybackSpeed, normalizeSpeed, savePlaybackSpeed } from "./audio/speed";
+import { accuracyByHrBand, dailyAccuracy } from "./log/charts";
 import { loadLearningContent } from "./content/load";
 import {
   ALL_PACKS,
@@ -130,6 +133,7 @@ async function boot(): Promise<void> {
   const cue = createListenCue();
   const tracker = createDistanceTracker();
   const wake = createWakeLock();
+  const media = createMediaControls();
 
   let content: LearningContent | null = null;
   let progress: LearnerProgress | null = null;
@@ -168,6 +172,8 @@ async function boot(): Promise<void> {
   let gpsEnabled = loadGpsEnabled();
   let sessionGps = false;
   let wakeEnabled = loadWakeLockEnabled();
+  let playbackSpeed: number = loadPlaybackSpeed(practiceStorage());
+  player.setPlaybackRate(playbackSpeed);
   /** The questions of a running review, or null for a normal session. */
   let reviewPlaylist: LearningContent | null = null;
 
@@ -202,6 +208,8 @@ async function boot(): Promise<void> {
         gpsEnabled,
         wakeLock: { enabled: wakeEnabled, supported: wake.supported },
         reviewCount: weakQuestions(loadPracticeLog(practiceStorage()), content).length,
+        playbackSpeed,
+        mediaControlsSupported: media.supported,
       },
       {
         onPrepareAudio: () => void prepareAudio(),
@@ -244,6 +252,7 @@ async function boot(): Promise<void> {
           saveWakeLockEnabled(enabled);
         },
         onStartReview: () => void startSession("review"),
+        onSpeedChange: (speed) => changeSpeed(speed),
         onHeartTargetReset: () => resetHeartTarget(),
         onOpenLog: () => {
           refreshLog();
@@ -253,6 +262,44 @@ async function boot(): Promise<void> {
       },
     );
   };
+
+  function changeSpeed(speed: number): void {
+    playbackSpeed = normalizeSpeed(speed);
+    savePlaybackSpeed(playbackSpeed, practiceStorage());
+    player.setPlaybackRate(playbackSpeed);
+    if (ui.getCurrent() === "session") refreshSession();
+  }
+
+  function packTitleOf(question: Question): string | null {
+    if (!content?.packs || content.packs.length === 0) return null;
+    const id = question.packId ?? content.packs[0]!.id;
+    return content.packs.find((pack) => pack.id === id)?.title ?? null;
+  }
+
+  /** Keeps the lock screen and earphone buttons in step with the session. */
+  function syncMedia(): void {
+    if (!session || session.status !== "active" || !currentQuestion) {
+      media.deactivate();
+      return;
+    }
+    if (!media.isActive()) {
+      media.activate({
+        play: () => void onPlay(),
+        pause: () => onPause(),
+        nexttrack: () => onSkip(),
+        previoustrack: () => void onReplay(),
+      });
+    }
+    media.setInfo(
+      describeQuestionMedia({
+        promptLabel: currentQuestion.promptLabel || currentQuestion.id,
+        packTitle: packTitleOf(currentQuestion),
+        review: reviewPlaylist != null,
+        artworkBase: import.meta.env.BASE_URL,
+      }),
+    );
+    media.setPlaying(player.isPlaying());
+  }
 
   function resetHeartTarget(): void {
     if (!window.confirm("目標を標準の最大心拍60%に戻しますか？これまでの解答は消えません。")) return;
@@ -271,9 +318,14 @@ async function boot(): Promise<void> {
     } catch (err) {
       error = err instanceof Error ? err.message : "進捗を読み込めませんでした";
     }
+    const logRows = loadPracticeLog(practiceStorage());
     renderProgress(
       ui.mounts.progress,
-      { summary: summarizeProgress(list, progress, content), error },
+      {
+        summary: summarizeProgress(list, progress, content),
+        error,
+        charts: { hrBands: accuracyByHrBand(logRows), daily: dailyAccuracy(logRows, { maxDays: 14 }) },
+      },
       {
         onHome: () => {
           refreshHome();
@@ -325,6 +377,7 @@ async function boot(): Promise<void> {
         fit: currentFit(),
         review: reviewPlaylist != null,
         distanceText: distanceLine(),
+        playbackSpeed,
       },
       {
         onPlay: () => void onPlay(),
@@ -332,8 +385,10 @@ async function boot(): Promise<void> {
         onChoice: (choice) => void onChoice(choice),
         onSkip: () => void onSkip(),
         onEnd: () => void onEnd(),
+        onSpeedChange: (speed) => changeSpeed(speed),
       },
     );
+    syncMedia();
   };
 
   const refreshLog = () => {
@@ -826,6 +881,15 @@ async function boot(): Promise<void> {
     refreshSession();
   }
 
+  /** Earphone "previous": start the current question again from the top. */
+  async function onReplay(): Promise<void> {
+    if (transitioning || !session || session.status !== "active") return;
+    interruptListening();
+    player.pause();
+    player.rewind();
+    await onPlay();
+  }
+
   function onChoice(choice: Choice): void {
     void withTransition(() => saveAndAdvance(choice, "button"));
   }
@@ -960,6 +1024,7 @@ async function boot(): Promise<void> {
       session = null;
       currentQuestion = null;
       listening = false;
+      media.deactivate();
       refreshResult();
       refreshHome();
       ui.show("result");
@@ -981,13 +1046,17 @@ async function boot(): Promise<void> {
   });
 
   window.addEventListener("pagehide", (event) => {
-    if (!event.persisted) wake.dispose();
+    if (!event.persisted) {
+      wake.dispose();
+      media.deactivate();
+    }
   });
 
   window.addEventListener("hashchange", () => {
     if (ui.getCurrent() !== "session") {
       interruptListening();
       player.pause();
+      media.setPlaying(false);
     }
   });
 

@@ -17,6 +17,16 @@
       "id": "daily",
       "title": "Daily & Travel",
       "description": "街・お店・旅行の会話10問"
+    },
+    {
+      "id": "meetings",
+      "title": "Meetings & Schedule",
+      "description": "会議・予定の会話10問"
+    },
+    {
+      "id": "customer",
+      "title": "Customer & Requests",
+      "description": "顧客対応・依頼の会話10問"
     }
   ],
   "items": [
@@ -368,6 +378,286 @@
         "A": "I called him yesterday.",
         "B": "About twenty minutes.",
         "C": "Thanks, but I'll walk."
+      }
+    },
+    {
+      "id": "q26",
+      "packId": "meetings",
+      "order": 25,
+      "audioUrl": "audio/part2/q26.mp3",
+      "transcript": "What time is the board meeting on Friday?",
+      "promptLabel": "Q26",
+      "correctChoice": "A",
+      "choices": {
+        "A": "At ten thirty, I believe.",
+        "B": "In the main conference room.",
+        "C": "Yes, it was a long meeting."
+      }
+    },
+    {
+      "id": "q27",
+      "packId": "meetings",
+      "order": 26,
+      "audioUrl": "audio/part2/q27.mp3",
+      "transcript": "Who's taking notes at today's staff meeting?",
+      "promptLabel": "Q27",
+      "correctChoice": "B",
+      "choices": {
+        "A": "I took the train.",
+        "B": "Karen volunteered to do it.",
+        "C": "On the second page."
+      }
+    },
+    {
+      "id": "q28",
+      "packId": "meetings",
+      "order": 27,
+      "audioUrl": "audio/part2/q28.mp3",
+      "transcript": "Can we push the deadline back to next Wednesday?",
+      "promptLabel": "Q28",
+      "correctChoice": "C",
+      "choices": {
+        "A": "Push the door to open it.",
+        "B": "It was due last Wednesday.",
+        "C": "I'll have to check with the manager."
+      }
+    },
+    {
+      "id": "q29",
+      "packId": "meetings",
+      "order": 28,
+      "audioUrl": "audio/part2/q29.mp3",
+      "transcript": "Where will the training session be held?",
+      "promptLabel": "Q29",
+      "correctChoice": "A",
+      "choices": {
+        "A": "In Room 204 on the third floor.",
+        "B": "For about two hours.",
+        "C": "Mostly new employees."
+      }
+    },
+    {
+      "id": "q30",
+      "packId": "meetings",
+      "order": 29,
+      "audioUrl": "audio/part2/q30.mp3",
+      "transcript": "Has the agenda for the meeting been sent out?",
+      "promptLabel": "Q30",
+      "correctChoice": "B",
+      "choices": {
+        "A": "Yes, it's a great idea.",
+        "B": "Mr. Lee is still revising it.",
+        "C": "Send it by express mail."
+      }
+    },
+    {
+      "id": "q31",
+      "packId": "meetings",
+      "order": 30,
+      "audioUrl": "audio/part2/q31.mp3",
+      "transcript": "Why was the conference call canceled?",
+      "promptLabel": "Q31",
+      "correctChoice": "C",
+      "choices": {
+        "A": "I'll call you back later.",
+        "B": "A conference in Seoul.",
+        "C": "The client had a scheduling conflict."
+      }
+    },
+    {
+      "id": "q32",
+      "packId": "meetings",
+      "order": 31,
+      "audioUrl": "audio/part2/q32.mp3",
+      "transcript": "Would you prefer to meet in the morning or the afternoon?",
+      "promptLabel": "Q32",
+      "correctChoice": "A",
+      "choices": {
+        "A": "Either works for me.",
+        "B": "Yes, I'd prefer that.",
+        "C": "It was a productive meeting."
+      }
+    },
+    {
+      "id": "q33",
+      "packId": "meetings",
+      "order": 32,
+      "audioUrl": "audio/part2/q33.mp3",
+      "transcript": "How long will the quarterly review take?",
+      "promptLabel": "Q33",
+      "correctChoice": "B",
+      "choices": {
+        "A": "Every three months.",
+        "B": "No more than an hour.",
+        "C": "I reviewed it yesterday."
+      }
+    },
+    {
+      "id": "q34",
+      "packId": "meetings",
+      "order": 33,
+      "audioUrl": "audio/part2/q34.mp3",
+      "transcript": "Isn't Ms. Garcia joining us for the planning session?",
+      "promptLabel": "Q34",
+      "correctChoice": "C",
+      "choices": {
+        "A": "Plan to arrive early.",
+        "B": "Join the mailing list.",
+        "C": "She's out of the office this week."
+      }
+    },
+    {
+      "id": "q35",
+      "packId": "meetings",
+      "order": 34,
+      "audioUrl": "audio/part2/q35.mp3",
+      "transcript": "Let's schedule a follow-up meeting with the design team.",
+      "promptLabel": "Q35",
+      "correctChoice": "A",
+      "choices": {
+        "A": "Good idea. How about Tuesday?",
+        "B": "The design looks modern.",
+        "C": "I followed the directions."
+      }
+    },
+    {
+      "id": "q36",
+      "packId": "customer",
+      "order": 35,
+      "audioUrl": "audio/part2/q36.mp3",
+      "transcript": "Could you help me find this jacket in a medium?",
+      "promptLabel": "Q36",
+      "correctChoice": "B",
+      "choices": {
+        "A": "It fits you very well.",
+        "B": "Let me check in the back.",
+        "C": "A medium-sized box."
+      }
+    },
+    {
+      "id": "q37",
+      "packId": "customer",
+      "order": 36,
+      "audioUrl": "audio/part2/q37.mp3",
+      "transcript": "When will my order be delivered?",
+      "promptLabel": "Q37",
+      "correctChoice": "A",
+      "choices": {
+        "A": "It should arrive by Thursday.",
+        "B": "To the front office.",
+        "C": "I ordered the salad."
+      }
+    },
+    {
+      "id": "q38",
+      "packId": "customer",
+      "order": 37,
+      "audioUrl": "audio/part2/q38.mp3",
+      "transcript": "Why hasn't the customer received a refund yet?",
+      "promptLabel": "Q38",
+      "correctChoice": "C",
+      "choices": {
+        "A": "Yes, we received it.",
+        "B": "At the service counter.",
+        "C": "The request is still being processed."
+      }
+    },
+    {
+      "id": "q39",
+      "packId": "customer",
+      "order": 38,
+      "audioUrl": "audio/part2/q39.mp3",
+      "transcript": "Would you like me to gift-wrap this for you?",
+      "promptLabel": "Q39",
+      "correctChoice": "B",
+      "choices": {
+        "A": "Let's wrap up the meeting.",
+        "B": "Yes, that would be lovely.",
+        "C": "I gave her a card."
+      }
+    },
+    {
+      "id": "q40",
+      "packId": "customer",
+      "order": 39,
+      "audioUrl": "audio/part2/q40.mp3",
+      "transcript": "Who should I talk to about a billing error?",
+      "promptLabel": "Q40",
+      "correctChoice": "A",
+      "choices": {
+        "A": "The customer service desk can help you.",
+        "B": "About twenty dollars.",
+        "C": "Yes, I paid by card."
+      }
+    },
+    {
+      "id": "q41",
+      "packId": "customer",
+      "order": 40,
+      "audioUrl": "audio/part2/q41.mp3",
+      "transcript": "Can I exchange these shoes for a different color?",
+      "promptLabel": "Q41",
+      "correctChoice": "C",
+      "choices": {
+        "A": "I changed my mind.",
+        "B": "They're on the bottom shelf.",
+        "C": "Sure, do you have your receipt?"
+      }
+    },
+    {
+      "id": "q42",
+      "packId": "customer",
+      "order": 41,
+      "audioUrl": "audio/part2/q42.mp3",
+      "transcript": "How did the client react to our proposal?",
+      "promptLabel": "Q42",
+      "correctChoice": "A",
+      "choices": {
+        "A": "She'd like to discuss the price.",
+        "B": "By e-mail, I think.",
+        "C": "We proposed it last month."
+      }
+    },
+    {
+      "id": "q43",
+      "packId": "customer",
+      "order": 42,
+      "audioUrl": "audio/part2/q43.mp3",
+      "transcript": "Where can customers leave their feedback?",
+      "promptLabel": "Q43",
+      "correctChoice": "B",
+      "choices": {
+        "A": "Leave it on my desk, please.",
+        "B": "There's a survey link on our website.",
+        "C": "They left an hour ago."
+      }
+    },
+    {
+      "id": "q44",
+      "packId": "customer",
+      "order": 43,
+      "audioUrl": "audio/part2/q44.mp3",
+      "transcript": "Do you offer free delivery for large orders?",
+      "promptLabel": "Q44",
+      "correctChoice": "B",
+      "choices": {
+        "A": "A large coffee, please.",
+        "B": "Only for orders over fifty dollars.",
+        "C": "I'll deliver the speech."
+      }
+    },
+    {
+      "id": "q45",
+      "packId": "customer",
+      "order": 44,
+      "audioUrl": "audio/part2/q45.mp3",
+      "transcript": "I'd like to book a table for four at seven tonight.",
+      "promptLabel": "Q45",
+      "correctChoice": "C",
+      "choices": {
+        "A": "The table is made of wood.",
+        "B": "Four o'clock is fine.",
+        "C": "I'm sorry, we're fully booked until eight."
       }
     }
   ]

@@ -1,6 +1,7 @@
 import type { LearningContent, LearnerProgress } from "../../domain/types";
 import { resolvePlaylistStart } from "../../content/packs";
 import { escapeHtml } from "../html";
+import { PLAYBACK_SPEEDS, formatSpeed } from "../../audio/speed";
 
 export interface HeartHomeState {
   supported: boolean;
@@ -30,6 +31,10 @@ export interface HomeViewModel {
   reviewCount?: number;
   /** Pack choices. The content above is already the chosen playlist. */
   packs?: { options: { id: string; label: string }[]; selected: string };
+  /** Playback speed of the questions, such as 1 or 1.15. */
+  playbackSpeed?: number;
+  /** True when the browser can take play/pause/next from earphone buttons. */
+  mediaControlsSupported?: boolean;
 }
 
 export interface HomeViewHandlers {
@@ -47,6 +52,7 @@ export interface HomeViewHandlers {
   onStartReview?: () => void;
   onHeartTargetReset?: () => void;
   onPackChange?: (packId: string) => void;
+  onSpeedChange?: (speed: number) => void;
 }
 
 export function renderHome(
@@ -69,6 +75,7 @@ export function renderHome(
     <p>${escapeHtml(title)}</p>
     <p class="muted">問題の音声が終わると、エー／ビー／シーで答えられます。画面のボタンでも答えられます。</p>
     ${packBlock(model.packs)}
+    ${speedBlock(model.playbackSpeed)}
     <div class="status-line">
       続き位置: ${escapeHtml(nextId ?? "—")} / 進捗 ${completed}/${total}
     </div>
@@ -93,6 +100,7 @@ export function renderHome(
         ログ
       </button>
     </div>
+    ${earphoneBlock(model.mediaControlsSupported)}
     ${gpsBlock(model.gpsEnabled)}
     ${wakeLockBlock(model.wakeLock)}
     ${heartBlock(model.heart)}
@@ -129,6 +137,9 @@ export function renderHome(
   el.querySelector<HTMLSelectElement>('[data-field="pack"]')?.addEventListener("change", (event) => {
     handlers.onPackChange?.((event.target as HTMLSelectElement).value);
   });
+  el.querySelector<HTMLSelectElement>('[data-field="speed"]')?.addEventListener("change", (event) => {
+    handlers.onSpeedChange?.(Number((event.target as HTMLSelectElement).value));
+  });
   el.querySelector<HTMLInputElement>('[data-field="gps-enabled"]')?.addEventListener("change", (event) => {
     handlers.onGpsToggle?.((event.target as HTMLInputElement).checked);
   });
@@ -150,6 +161,30 @@ function packBlock(packs: HomeViewModel["packs"]): string {
       <select data-field="pack">${options}</select>
     </label>
     <p class="muted">「すべて」は最初の5問のあとに新しいパックが続きます。パックを変えたら音声を用意し直してください。</p>`;
+}
+
+function speedBlock(speed: number | undefined): string {
+  if (speed === undefined) return "";
+  const options = PLAYBACK_SPEEDS.map(
+    (value) => `<option value="${value}" ${value === speed ? "selected" : ""}>${formatSpeed(value)}</option>`,
+  ).join("");
+  return `
+    <label class="field-label">再生速度
+      <select data-field="speed">${options}</select>
+    </label>`;
+}
+
+function earphoneBlock(supported: boolean | undefined): string {
+  if (supported === undefined) return "";
+  return `
+    <section class="heart-setup" data-role="earphone">
+      <h2>イヤホンで操作</h2>
+      <p class="muted">${
+        supported
+          ? "学習中は Bluetooth イヤホンのボタンで操作できます。再生／一時停止、次へ＝スキップ、前へ＝いまの問題を最初から。"
+          : "このブラウザはイヤホンのボタン操作に対応していません。画面のボタンで操作してください。"
+      }</p>
+    </section>`;
 }
 
 function reviewBlock(count: number | undefined, preparing: boolean): string {
